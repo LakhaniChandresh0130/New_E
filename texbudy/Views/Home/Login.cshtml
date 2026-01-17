@@ -1,0 +1,64 @@
+@{
+    ViewData["Title"]="Login Page";
+}
+@model texbudy.Models.vm_login;
+<div class="container mt-5">
+    <form action="" id="loginform">
+        <label for="c_email">Email:</label>
+        <input name="c_email" id="c_email" placeholder="Please Enter Email Address">
+        <span class="text-danger error" data-valmsg-for="c_email"></span><br><br>
+
+        <label for="c_password">Password:</label>
+        <input name="c_password" id="c_password" placeholder="Please Enter Password">
+        <span class="text-danger error" data-valmsg-for="c_password"></span><br><br>
+        
+        <button class="k-button k-primary btn-success w-100">Login</button>
+    </form>
+</div>
+@section Scripts{
+    <script>
+        $(document).ready(function(){
+            $("#c_email").kendoTextBox();
+            $("#c_password").kendoTextBox().attr("type","Password");
+
+            $("#loginform").submit(function (e){
+                e.preventDefault();
+                var c_email=$("#c_email").val().trim();
+                var c_password=$("#c_password").val().trim();
+                var  isvalid=true;
+
+                if(c_email == ""){
+                    isvalid=false;
+                    $("[data-valmsg-for='c_email']").text("Please Enter Email Address.");
+                }
+                if(c_password == ""){
+                    isvalid=false;
+                    $("[data-valmsg-for='c_password']").text("Please Enter Password.");
+                }
+                if(!isvalid){
+                    return ;
+                }
+                var formdata=new FormData(this);
+                $.ajax({
+                    url:"/Home/Login",
+                    data:formdata,
+                    type:"POST",
+                    processData:false,
+                    contentType:false,
+                    success:function(res){
+                        if(res.success){
+                            kendo.alert("Login Successfully Done.");
+                            window.location=res.url;
+                        }
+                        else{
+                            kendo.alert("Login Failed.");
+                        }
+                    },
+                    error:function(){
+                        kendo.alert("Error in login So set this");
+                    }
+                })
+            })
+        })
+    </script>
+}

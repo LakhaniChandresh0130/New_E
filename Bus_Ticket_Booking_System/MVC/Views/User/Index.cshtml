@@ -1,0 +1,211 @@
+<h3>All Buses </h3>
+
+<div id="bookwindow" style="display: none;">
+
+    <form action="" id="myform">
+
+
+        <input id="BusId" name="BusId" type="hidden" />
+
+        <input id="BusName" name="BusName" type="hidden" />
+
+        <label for="">  Booking Date</label><br /><br />
+        <input id="Bdate" name="Bdate" />
+        <span class="text-danger error" data-valmsg-for="Bdate"></span><br /><br />
+            <label for="">Seat</label><br /><br />
+        <input id="Seat" name="Seat" />
+        <span class="text-danger error" data-valmsg-for="Seat"></span><br /><br />
+
+         <button id="submitBtn" type="submit" class="btn w-100 btn-success">
+            Save
+        </button>
+
+    </form>
+</div>
+
+<div id="bgrid"></div>
+
+<br><br>
+<h3>My Bookings </h3>
+
+<div id="mbgrid"></div>
+
+@section Scripts {
+
+    <script>
+
+        var win;
+        function LoadBusData() {
+
+            $("#bgrid").kendoGrid({
+
+                dataSource: {
+                    transport: {
+                        read: {
+                            url: "/Admin/AllBus",
+                            dataType: "JSON"
+                        }
+                    },
+                    pageSize: 10,
+                },
+                pageable: true,
+                sortable: true,
+                columns: [
+                    { field: "busId", title: "Bus Id" },
+                    { field: "busName", title: "Bus Name" },
+                    { field: "source", title: "Bus Source" },
+                    { field: "destination", title: "Bus Destination" },
+                    { field: "travelDate", title: "Bus Travel Date" },
+                    { field: "totalSeat", title: "Bus Total Seat" },
+                    {
+                        title: "Action",
+                        width: "400px",
+                        template: `<button class='btn btn-success btn-book' data-bid='#:busId#' data-bnm='#:busName#'>Book</button>`
+                    }
+
+                ]
+
+            });
+        }
+
+
+        function LoadBookingData() {
+
+            $("#mbgrid").kendoGrid({
+
+                dataSource: {
+                    transport: {
+                        read: {
+                            url: "/User/AllBooking",
+                            dataType: "JSON"
+                        }
+                    },
+                    pageSize: 10,
+                },
+                pageable: true,
+                sortable: true,
+                columns: [
+                    {field:"bookId",title:"Booking Id"},
+                    { field: "customerId", title: "Customer Id" },
+                    { field: "busName", title: "Bus Name" },
+                    { field: "bdate", title: "Bus Date" },
+                    { field: "seat", title: "Seat" },
+                    { field: "status", title: "Status" },
+                 
+                    {
+                        title: "Action",
+                        width: "400px",
+                        template: `<button class='btn btn-danger btn-cancel' data-bid='#:bookId#' data-bnm='#:busName#'>Cancel</button>`
+                    }
+
+                ]
+
+            });
+        }
+
+
+        $(document).ready(function () {
+            LoadBusData();
+            LoadBookingData();
+
+            win = $("#bookwindow").kendoWindow({
+
+                width: "400px",
+                title: "Book Window",
+                modal: true,
+                visible: false
+
+            }).data("kendoWindow");
+
+            $("#bgrid").on("click", ".btn-book", function () {
+                win.open().center();
+
+                
+                let busId = $(this).data("bid");
+                $("#BusId").val(busId);
+
+                  let busName=$(this).data("bnm");
+                  console.log(busName);
+                   $("#BusName").val(busName);
+            });
+
+            $("#Bdate").kendoDatePicker({
+                
+                min:new Date(),
+                value:new Date()
+            });
+
+            $("#Seat").kendoTextBox();
+
+            $("#myform").submit(function (e) {
+
+                e.preventDefault();
+               let busId = $("#BusId").val();
+                 let busName = $("#BusName").val();
+
+                formData=new FormData(this);
+                formData.append("BusId",busId);
+                formData.append("BusName",busName);
+
+                $.ajax({
+
+                    url:"/User/AddBook",
+                    type:"POST",
+                    data:formData,
+                    contentType:false,
+                    processData:false,
+                    success:function(res){
+                        
+                        if(res.success){
+                            kendo.alert("Book Ticket Successfully");
+                        }
+                        else{
+                            kendo.alert(res.message);
+                        }
+                    },
+                    error:function(res){
+                        kendo.alert(res.message);
+                    }
+                });
+
+                
+
+
+
+
+            });
+
+            $(document).on("click",".btn-cancel",function(){
+
+                    let Bookid = $(this).data("bid");
+                    console.log(Bookid);
+
+                    formData=new FormData();
+
+                    formData.append("BookingId",Bookid);
+
+                    $.ajax({
+
+                        url:"/User/UpdateStatus",
+                        type:"POST",
+                        data:formData,
+                        contentType:false,
+                        processData:false,
+                        success:function(res){
+                            if(res.success){
+                                kendo.alert("Seat Cancel Successfully");
+                            }
+                            else{
+                                kendo.alert(res.message);
+                            }
+                        },
+                        error:function(res){
+                            kendo.alert(res.message)
+                        }
+                    })
+                });
+
+
+        });
+    </script>
+}

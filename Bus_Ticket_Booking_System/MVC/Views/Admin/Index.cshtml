@@ -1,0 +1,377 @@
+<h3>Bus Booking Management</h3>
+
+<button class="btn btn-primary mt-5" id="btnAdd">Add New Bus</button><br /><br /><br />
+
+<div id="bgrid"></div>
+
+
+<div id="buswindow" style="display: none;">
+
+    <form action="" id="myform">
+
+
+
+        <label for="">Bus Name</label><br /><br />
+        <input id="BusName" name="BusName" placeholder="Bus Name" />
+        <span class="text-danger error" data-valmsg-for="BusName"></span><br /><br />
+
+
+        <label for="">Bus Source</label><br /><br />
+        <input id="Source" name="Source" placeholder="Bus Source" />
+        <span class="text-danger error" data-valmsg-for="Source"></span><br /><br />
+
+        <label for="">Bus Destination</label><br /><br />
+        <input id="Destination" name="Destination" placeholder="Bus Destination" />
+        <span class="text-danger error" data-valmsg-for="Destination"></span><br /><br />
+
+        <label for="">Travel Date</label><br /><br />
+        <input id="TravelDate" name="TravelDate" placeholder="Bus TravelDate" />
+        <span class="text-danger error" data-valmsg-for="TravelDate"></span><br /><br />
+
+        <label for="">Total Seat</label><br /><br />
+        <input id="TotalSeat" name="TotalSeat" placeholder="Bus TotalSeat" />
+        <span class="text-danger error" data-valmsg-for="TotalSeat"></span><br /><br />
+
+        <button id="submitBtn" type="submit" class="btn w-100 btn-success">
+            Save
+        </button>
+    </form>
+
+</div>
+
+<div id="Expensewindow" style="display: none;">
+
+    <form action="" id="myform1">
+
+
+        <input id="BusId" name="BusId" type="hidden" />
+
+
+
+        <label for="">Expense Title</label><br /><br />
+        <input id="BTitle" name="Title" />
+        <span class="text-danger error" data-valmsg-for="BTitle"></span><br /><br />
+        <label for="">Price</label><br /><br />
+        <input id="Price" name="Price" />
+        <span class="text-danger error" data-valmsg-for="Seat"></span><br /><br />
+
+        <button id="submitBtn" type="submit" class="btn w-100 btn-success">
+            Save
+        </button>
+
+    </form>
+</div>
+
+<div id="profitWindow" style="display:none;">
+    <h3>Profit Details</h3>
+    <p><b>Bus ID:</b> <span id="pBusId"></span></p>
+    <p><b>Total Income:</b> ₹<span id="p_income"></span></p>
+    <p><b>Total Expenses:</b> ₹<span id="p_expense"></span></p>
+    <p><b>Profit:</b> ₹<span id="p_profit"></span></p>
+</div>
+
+
+<div id="profitWindow1" style="display:none;">
+    <h3>Available Seat</h3>
+    <p><b>Available Seat:</b> <span id="pseat"></span></p>
+    
+</div>
+
+
+
+@section Scripts {
+
+    <script>
+
+        let editingId = null;
+
+        var win1;
+
+        function LoadBusData() {
+
+            $("#bgrid").kendoGrid({
+
+                dataSource: {
+                    transport: {
+                        read: {
+                            url: "/Admin/AllBus",
+                            dataType: "JSON"
+                        }
+                    },
+                    pageSize: 10,
+                },
+                pageable: true,
+                sortable: true,
+                columns: [
+                    { field: "busId", title: "Bus Id" },
+                    { field: "busName", title: "Bus Name" },
+                    { field: "source", title: "Bus Source" },
+                    { field: "destination", title: "Bus Destination" },
+                    { field: "travelDate", title: "Bus Travel Date" },
+                    { field: "totalSeat", title: "Bus Total Seat" },
+                    { field: "price", title: "Bus Seat Price" },
+                    {
+                        title: "Action",
+                        width: "600px",
+                        template: `<button class='btn btn-success edit-btn' data-bid='#:busId#' data-bname='#:busName#' data-so='#:source#' data-des='#:destination#' data-tdate='#:travelDate#' data-ts='#:totalSeat#'>Update</button>
+                    <button class='btn btn-danger btn-delete' data-bid='#:busId#'>Delete</button>
+                    <button class='btn btn-warning btn-expense' data-bid='#:busId#'>Add Expenses</button>
+                    <button class='btn btn-success btn-profit' data-bid='#:busId#'>Profit</button>
+                    <button class='btn btn-dark btn-seat' data-bid='#:busId#'>View Available Seat</button>`
+                    }
+
+                ]
+
+            });
+        }
+
+        $(document).ready(function () {
+
+            LoadBusData();
+
+            var win = $("#buswindow").kendoWindow({
+                width: "400px",
+                title: "Add New Bus",
+                modal: true,
+                visible: false
+            }).data("kendoWindow");
+
+            var win1 = $("#Expensewindow").kendoWindow({
+                width: "400px",
+                title: "Add New Expense",
+                modal: true,
+                visible: false
+            }).data("kendoWindow");
+
+            var win2 = $("#profitWindow").kendoWindow({
+                width: "400px",
+                title: "View Profit",
+                modal: true,
+                visible: false
+
+            }).data("kendoWindow");
+
+             var win3 = $("#profitWindow1").kendoWindow({
+                width: "400px",
+                title: "View Seat",
+                modal: true,
+                visible: false
+
+            }).data("kendoWindow");
+
+
+            $("#btnAdd").click(function () {
+                win.open().center();
+            });
+
+            $("#BusName").kendoTextBox();
+            $("#Source").kendoTextBox();
+            $("#Destination").kendoTextBox();
+            $("#TravelDate").kendoDatePicker();
+            $("#TotalSeat").kendoTextBox();
+
+            $("#Price").kendoTextBox();
+            $("#BTitle").kendoTextBox();
+
+            $("#myform").submit(function (e) {
+
+                e.preventDefault();
+
+                formData = new FormData(this);
+
+                let url = editingId ? "/Admin/UpdateBus" : "/Admin/ADDBus"
+                if (editingId) formData.append("BusId", editingId);
+
+                $.ajax({
+
+                    url: url,
+                    type: "POST",
+                    data: formData,
+                    contentType: false,
+                    processData: false,
+                    success: function (res) {
+
+                        if (res.success) {
+                            kendo.alert("Bus Added Successfully");
+                            win.close();
+                            LoadBusData();
+                        }
+                        else {
+                            kendo.alert(res.message);
+                        }
+                    },
+                    error: function (res) {
+                        kendo.alert(res.message);
+
+                    }
+
+                });
+
+            });
+
+            $(document).on("click", ".btn-delete", function (e) {
+
+                e.preventDefault();
+                const bid = $(this).data("bid");
+
+                formData = new FormData();
+                formData.append("bid", bid);
+
+                $.ajax({
+
+                    url: "/Admin/DeleteBus",
+                    type: "POST",
+                    data: formData,
+                    contentType: false,
+                    processData: false,
+                    success: function (res) {
+
+                        if (res.success) {
+                            kendo.alert("Delete SuccessFully");
+                            LoadBusData();
+                        }
+                        else {
+                            kendo.alert(res.message);
+                        }
+                    },
+                    error: function (res) {
+                        kendo.alert(res.message);
+                    }
+                })
+            });
+
+            $(document).on("click", ".edit-btn", function (e) {
+
+                editingId = $(this).data("bid");
+
+                const bnm = $(this).data("bname");
+
+                const so = $(this).data("so");
+
+                const des = $(this).data("des");
+
+                const tdate = $(this).data("tdate");
+
+                const ts = $(this).data("ts");
+
+                $("input[name='BusName']").val(bnm);
+                $("input[name='Source']").val(so);
+                $("input[name='Destination']").val(des);
+                $("#TravelDate").data("kendoDatePicker").value(tdate);
+                $("input[name='TotalSeat']").val(ts);
+
+                win.open().center();
+                win.title("Update Bus Details");
+
+            });
+
+            $("#bgrid").on("click", ".btn-expense", function (e) {
+
+
+                win1.open().center();
+
+
+                let busId = $(this).data("bid");
+                $("#BusId").val(busId);
+
+                $("#myform1").submit(function (e) {
+
+                    e.preventDefault();
+
+                    formData = new FormData(this);
+                    formData.append("BusId", busId);
+
+                    $.ajax({
+
+                        url: "/Admin/AddExpense",
+                        type: "POST",
+                        data: formData,
+                        contentType: false,
+                        processData: false,
+                        success: function (res) {
+
+                            if (res.success) {
+                                kendo.alert("Expense Add Successfully");
+                            }
+                            else {
+                                kendo.alert(res.message);
+                            }
+                        },
+                        error: function (res) {
+                            kendo.alert(res.message);
+                        }
+                    });
+
+                });
+
+            });
+
+            $(document).on("click",".btn-profit",function(){
+
+                win2.open().center();
+
+                let busId = $(this).data("bid");
+                console.log(busId);
+                
+
+                $.ajax({
+                    url: "/Admin/GetProfitByTrip",
+                    type: "GET",
+                    data: { busid: busId },
+                    success: function (res) {
+
+                        if (res.success) {
+                            $("#pBusId").text(res.busid);
+                            $("#p_income").text(res.totalIncome);
+                            $("#p_expense").text(res.totalExpense);
+                            $("#p_profit").text(res.profit);
+
+                            profitWindow.center().open();
+                        } else {
+                            kendo.alert("Error: " + res.message);
+                        }
+
+                    },
+                    error: function (err) {
+                        kendo.alert("Something went wrong!");
+                    }
+                });
+
+
+            });
+
+             $(document).on("click",".btn-seat",function(){
+
+                win3.open().center();
+
+                let busId = $(this).data("bid");
+                console.log(busId);
+                
+
+                $.ajax({
+                    url: "/Admin/ViewAvavilableSeat",
+                    type: "GET",
+                    data: { busid: busId },
+                    success: function (res) {
+
+                        if (res.success) {
+                            $("#pseat").text(res.aseat);
+                          
+
+                            profitWindow1.center().open();
+                        } else {
+                            kendo.alert("Error: " + res.message);
+                        }
+
+                    },
+                    error: function (err) {
+                        kendo.alert("Something went wrong!");
+                    }
+                });
+
+
+            });
+
+        });
+    </script>
+}

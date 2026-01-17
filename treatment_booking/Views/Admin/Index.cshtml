@@ -1,0 +1,213 @@
+@{
+    ViewData["Title"] = "Admin Page";
+}
+
+<button class="btn btn-primary" id="btnadd">Add Treatment</button><br><br>
+<div id="tgrid"></div>
+<div id="addgrid">
+    <form action="" id="addtreatment">
+        <label for="c_departmentname">Department name:</label>
+        <input id="c_departmentname"  name="c_departmentname" placeholder="Please Enter Department name"/>
+        <span class="text-danger error" data-valmsg-for="c_departmentname"></span><br><br>
+
+        <label for="c_treatmentname">Treatment name:</label>
+        <input id="c_treatmentname" name="c_treatmentname" placeholder="Please Enter treatment name"/>
+        <span class="text-danger error" data-valmsg-for="c_treatmentname"></span><br><br>
+
+        <label for="c_chargeperday">Charge(per Day):</label>
+        <input id="c_chargeperday" name="c_chargeperday" placeholder="Please Enter Charge per Day"/>
+        <span class="text-danger error" data-valmsg-for="c_chargeperday"></span><br><br>
+
+        <label for="c_mindays">minimum Day:</label>
+        <input id="c_mindays" name="c_mindays" placeholder="Please Enter minimum Day available"/>
+        <span class="text-danger error" data-valmsg-for="c_mindays"></span><br><br>
+
+        <label for="c_maxdays">maximum Day:</label>
+        <input id="c_maxdays" name="c_maxdays" placeholder="Please Enter maximum day available"/>
+        <span class="text-danger error" data-valmsg-for="c_maxdays"></span><br><br>
+
+        <label for="c_status"> treatment status:</label>
+        <div id="c_status" name="c_status" ></div>
+        <span class="text-danger error" data-valmsg-for="c_status"></span><br><br>
+
+        <button class="btn btn-success" type="submit" id="addtr">Add treatment</button>
+    </form>
+</div>
+@section Scripts{
+    <script>
+        function loaddata(){
+            $("#tgrid").kendoGrid({
+                dataSource:{
+                    transport:{
+                        read:{
+                            url:"/Admin/Gettreatment",
+                            dataType:"json"
+                        }
+                    },
+                    schema:{
+                        data:"data",
+                        total:"total"
+                    },
+                    pageSize:10
+                },
+                pageable:true,
+                sortable:true,
+                columns:[
+                    {field:"c_treatmentid",title:"Treatment Id"},
+                    {field:"c_departmentname",title:"Department Name"},
+                    {field:"c_treatmentname",title:"treatmeent Name"},
+                    {field:"c_chargeperday",title:"charge(day)"},
+                    {field:"c_mindays",title:"minimum day"},
+                    {field:"c_maxdays",title:"maximum day"},
+                    {field:"c_status",title:"Status"},
+                    {
+                        title:"Actions",
+                        width:"300px",
+                        template:`<button class="btn btn-success editBtn" data-id="#:c_treatmentid#" data-departmentname="#:c_departmentname#" data-treatmentname="#:c_treatmentname#" data-chargeperday="#:c_chargeperday#" data-mindays="#:c_mindays#" data-maxdays="#:c_maxdays#" data-status="#:c_status#">Edit</button>
+                        <button class="btn btn-danger deleteBtn" data-id="#:c_treatmentid#">Delete</button>
+                        `
+                    }
+                ]
+            });
+        }
+        $(document).ready(function(){
+            var editingId=null;
+            loaddata();
+
+            var win=$("#addgrid").kendoWindow({
+                title:"Add New Treatment ",
+                modal:true,
+                visible:false,
+                width:"400px"
+            }).data("kendoWindow");
+
+            $("#c_departmentname").kendoTextBox();
+            $("#c_treatmentname").kendoTextBox();
+            $("#c_chargeperday").kendoNumericTextBox();
+            $("#c_mindays").kendoNumericTextBox();
+            $("#c_maxdays").kendoNumericTextBox();
+            $("#c_status").kendoRadioGroup({
+                items:[
+                   { label: "Active", value: "Active" },
+                    { label: "Not Active", value: "Not Active" }
+                ],
+                value:"Active",
+                layout:"horizontal"
+            }).data("kendoRadioGroup");
+
+            $("#addtreatment").submit(function(e){
+                e.preventDefault();
+                var departmentname = $("#c_departmentname").val().trim();
+                var treatmentname =$("#c_treatmentname").val().trim();
+                var chargeperday =$("#c_chargeperday").val().trim();
+                var mindays = $("#c_mindays").val().trim();
+                var maxdays = $("#c_mindays").val().trim();
+                var status = $("#c_status").data("kendoRadioGroup").value();
+                var isvalid = true;
+
+                if(departmentname == ""){
+                    isvalid=false;
+                    $("[data-valmsg-for='c_departmentname']").text("please Enter department name.");
+                }
+                if(treatmentname == ""){
+                    isvalid=false;
+                    $("[data-valmsg-for='c_treatmentname']").text("please Enter treatment name.");
+                }
+                if(chargeperday == ""){
+                    isvalid=false;
+                    $("[data-valmsg-for='c_chargeperday']").text("please Enter treatment charge per day.");
+                }
+                if(mindays == ""){
+                    isvalid=false;
+                    $("[data-valmsg-for='c_mindays']").text("please Enter treatment available minimum day");
+                }
+                if(maxdays == ""){
+                    isvalid=false;
+                    $("[data-valmsg-for='c_maxdays']").text("please Enter treatment available maximum day.");
+                }
+                if(status == ""){
+                    isvalid=false;
+                    $("[data-valmsg-for='c_status']").text("please Enter treatment status.");
+                }
+                if(!isvalid){
+                    return;
+                }
+
+                var url= editingId ? "/Admin/Edittreatment":"/Admin/Addtreatment";
+                var formdata = new FormData(this);
+                if(editingId){
+                    formdata.append("c_treatmentid",editingId);
+                }
+                formdata.append("c_status",status);
+                $.ajax({
+                    url:url,
+                    type:"POST",
+                    data:formdata,
+                    contentType:false,
+                    processData:false,
+                    success:function(res){
+                        if(res.success){
+                            kendo.alert("Add treatment Successfull.");
+                            win.close();
+                            loaddata();
+                        }
+                        else{
+                            kendo.alert("Failed to add treatment");
+                        }
+                    },
+                    error:function(){
+                        kendo.alert("Error occure in add treatment.");
+                    }
+                });
+            });
+            $("#btnadd").click(function (){
+                win.center().open();
+            })
+            $(document).on("click",".editBtn",function(e){
+                    editingId=$(this).data("id");
+                    const departmentname = $(this).data("departmentname");
+                const treatmentname =$(this).data("treatmentname");
+                const chargeperday =$(this).data("chargeperday");
+                const mindays = $(this).data("mindays");
+                const maxdays = $(this).data("maxdays");
+                const status = $(this).data("status");
+
+                $("input[name='c_departmentname']").val(departmentname);
+                $("input[name='c_treatmentname']").val(treatmentname);
+                $("input[name='c_chargeperday']").val(chargeperday);
+                $("input[name='c_mindays']").val(mindays);
+                $("input[name='c_maxdays']").val(maxdays);
+                $("#c_status").data("kendoRadioGroup").value(status);
+                win.center().open();
+                win.title("Edit treatment");
+
+                });
+                $(document).on("click",".deleteBtn",function(e){
+                    e.preventDefault();
+                    var id=$(this).data("id");
+                    formdata=new FormData();
+                    formdata.append("c_treatmentid",id);
+                    $.ajax({
+                        url:"/Admin/Deletetreatment",
+                        type:"POST",
+                        data:formdata,
+                        processData:false,
+                        contentType:false,
+                        success:function(res){
+                            if(res.success){
+                                kendo.alert("delete successfully Done.");
+                                loaddata();
+                            }
+                            else{
+                                kendo.alert("Failed to delete opration.");
+                            }
+                        },
+                        error:function(){
+                            kendo.alert("Error in delete treatment");
+                        }
+                    });
+                });
+
+        });
+    </script>
+}

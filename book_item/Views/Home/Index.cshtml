@@ -1,0 +1,225 @@
+﻿@{
+    ViewData["Title"] = "Home Page";
+}
+
+<h3>User Add Item</h3>
+<br><br>
+<div id="additem">
+    <form action="" id="additemperchse">
+        <label for="c_name">Productname:</label>
+        <input name="c_name" id="c_name" placeholder="Enter Productname" />
+        <span class="text-danger error" data-valmsg-for="c_name"></span><br><br>
+
+        <label for="c_category">Category:</label>
+        <input name="c_category" id="c_category" placeholder="Enter Category" />
+        <span class="text-danger error" data-valmsg-for="c_category"></span><br><br>
+
+        <label for="c_imagefile">Image:</label>
+        <img  id="c_imagefile" style='width:100px;height:100px;' />
+        <span class="text-danger error" data-valmsg-for="c_imagefile"></span><br><br>
+
+        <label for="c_cost">Cost:</label>
+        <input name="c_cost" id="c_cost" placeholder="Entern cost" />
+        <span class="text-danger error" data-valmsg-for="c_cost"></span><br><br>
+
+        <label for="c_quantity">quantity:</label>
+        <input name="c_quantity" id="c_quantity" placeholder="Enter quantity " />
+        <span class="text-danger error" data-valmsg-for="c_quantity"></span><br><br>
+
+        @* <label for="c_totalcost">Total cost:</label>
+        <input name="c_totalcost" id="c_totalcost" placeholder="Enter total cost" />
+        <span class="text-danger error" data-valmsg-for="c_totalcost"></span><br><br>
+ *@
+
+        <button class="btn btn-success" type="submit">Add item</button>
+    </form>
+</div>
+<div id="igrid"></div><br><br>
+<div id="pgrid"></div>
+
+@section Scripts {
+    <script>
+        function loaddata() {
+            $("#pgrid").kendoGrid({
+                dataSource: {
+                    transport: {
+                        read: {
+                            url: "/Home/Getperchase",
+                            dataType: "json"
+                        }
+                    },
+                    schema: {
+                        data: "data",
+                        total: "total"
+                    },
+                    pageSize: 5
+                },
+                pageable: true,
+                sortable: true,
+                filterable: true,
+                columns: [
+                    { field: "c_pid", title: "Item Id" },
+                    { field: "c_name", title: "Item Name" },
+                    { field: "c_category", title: "Item Category" },
+                    {
+                        field: "c_image",
+                        title: "Item Image",
+                        template: "<img src='#= c_image #' style='width:100px;height:100px;' />"
+                    },
+                    { field: "c_quantity", title: "Item Quantity" },
+                    { field: "c_totalcost", title: "Prchase Total Cost" }
+                ]
+            });
+        }
+
+        function loaddata1() {
+            $("#igrid").kendoGrid({
+                dataSource: {
+                    transport: {
+                        read: {
+                            url: "/Admin/Getitem",
+                            dataType: "json"
+                        }
+                    },
+                    schema: {
+                        data: "data",
+                        total: "total"
+                    },
+                    pageSize: 5
+                },
+                pageable: true,
+                sortable: true,
+                filterable: true,
+                columns: [
+                    { field: "c_itemid", title: "Item Id" },
+                    { field: "c_name", title: "Item Name" },
+                    { field: "c_category", title: "Item Category" },
+                    {
+                        field: "c_image",
+                        title: "Item Image",
+                        template: "<img src='/ItemImages/#= c_image #' style='width:100px;height:100px;' />"
+                    },
+                    { field: "c_cost", title: "Item Cost" },
+                    { field: "c_stock", title: "Item Initial Stock" },
+                    { field: "c_astock", title: "Item Available Stock" },
+                    {
+                        title: "Actions",
+                        width: "300px",
+                        template: `<button class='btn btn-success editBtn'
+                        data-id='#= c_itemid #'
+                        data-stock='#= c_astock #'
+                        data-image='#= c_image #'
+                        data-name='#= c_name #'
+                        data-category='#= c_category #'
+                        data-cost='#= c_cost #'
+                        >perchase</button>`
+                    }
+                ]
+            });
+        }
+
+
+        $(document).ready(function () {
+            loaddata();
+            loaddata1();
+            var editingid = null;
+            var c_availablestock=null;
+            var win = $("#additem").kendoWindow({
+                title: "Perchase Item",
+                modal: true,
+                visible: false,
+                width: "400px"
+            }).data("kendoWindow");
+
+            $("#c_name").kendoTextBox();
+            $("#c_category").kendoTextBox();
+            $("#c_cost").kendoNumericTextBox();
+            $("#c_quantity").kendoNumericTextBox();
+            $("#c_totalcost").kendoNumericTextBox();
+            
+            $("#additemperchse").submit(function (e) {
+                e.preventDefault();
+                var c_name = $("#c_name").val().trim();
+                var c_category = $("#c_category").val().trim();
+                var c_image = $("#c_imagefile").attr("src");
+                console.log(c_image);
+                
+
+                var c_cost = $("#c_cost").val().trim();
+                var c_quantity = $("#c_quantity").val().trim();
+                @* var c_totalcost = $("#c_totalcost").val().trim(); *@
+                var isvalid = true;
+
+                if (c_name == "") {
+                    isvalid = false;
+                    $("[data-valmsg-for='c_name']").text("Please Enter product name.")
+                }
+                if (c_category == "") {
+                    isvalid = false;
+                    $("[data-valmsg-for='c_category']").text("Please Enter product category.")
+                }
+                if (c_cost == "" ) {
+                    isvalid = false;
+                    $("[data-valmsg-for='c_cost']").text("Please Enter product cost.")
+                }
+                if (c_quantity == "") {
+                    isvalid = false;
+                    $("[data-valmsg-for='c_quantity']").text("Please Enter product quantity.")
+                }
+                if (c_quantity > c_availablestock) {
+                    isvalid = false;
+                    $("[data-valmsg-for='c_quantity']").text("Please Enter product quantity less than availablestock.")
+                }
+                if (!isvalid) {
+                    return;
+                }
+                var formdata = new FormData(this);
+                var url = editingid ? "/Home/Addperchase" : "/Home/Addperchase";
+                if (editingid) {
+                    formdata.append("c_itemid", editingid);
+                }
+                formdata.append("c_astock",c_availablestock)
+                formdata.append("c_image", c_image);
+                formdata.append("c_totalcost",(c_quantity*c_cost))
+                $.ajax({
+                    url: url,
+                    data: formdata,
+                    type: "POST",
+                    processData: false,
+                    contentType: false,
+                    success: function (res) {
+                        if (res.success) {
+                            kendo.alert("Item add Done.");
+                            win.close();
+                            loaddata();
+                            loaddata1();
+                        }
+                        else {
+                            kendo.alert("Item Add Failed.");
+                        }
+                    },
+                    error: function () {
+                        kendo.alert("Error in Add item.");
+                    }
+                });
+
+            });
+            $(document).on("click", ".editBtn", function (e) {
+                editingid = $(this).data("id");
+                var c_name = $(this).data("name");
+                var c_category = $(this).data("category");
+                var c_astock=$(this).data("stock");
+                var c_cost = $(this).data("cost");
+                var c_image=$(this).data("image");
+                console.log(c_image);
+                c_availablestock=c_astock;
+                $("input[name='c_name']").val(c_name);
+                $("input[name='c_category']").val(c_category);
+                $("input[name='c_cost']").val(c_cost);
+                $("#c_imagefile").attr("src","/ItemImages/"+ c_image);
+                win.center().open();
+                win.title("perchase Items");
+            });
+        });
+    </script>
+}

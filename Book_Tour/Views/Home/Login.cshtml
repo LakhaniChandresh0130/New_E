@@ -1,0 +1,67 @@
+@{
+    ViewData["Title"] = "Login";
+}
+@model Book_Tour.Models.vm_login 
+
+<div class="container mt-4">
+<h3>Login Form</h3>
+
+<form action="" id="myform">
+    <input id="Email" name="c_email" placeholder="User Email"/>
+    <span class="text-danger error" data-valmsg-for="c_email"></span><br /><br />
+
+    <input id="Password" name="c_password" placeholder="User Password"/>
+    <span class="text-danger error" data-valmsg-for="c_password"></span><br /><br />
+
+    <button type="submit" id="loginButton" class="k-button k-primary w-100 btn-success">Login</button>
+</form>
+</div>
+
+@section Scripts{
+    <script>
+        $(document).ready(function(){
+            $("#Email").kendoTextBox();
+            $("#Password").kendoTextBox().attr("type","Password");
+
+            $("#myform").submit(function(e){
+                e.preventDefault();
+                var email=$("#Email").val().trim();
+                var password=$("#Password").val().trim();
+                var isvalid=true;
+                if(email == ""){
+                    $("[data-valmsg-for='c_email']").text("Email is required");
+                    isvalid=false;
+                }
+                if(password == ""){
+                    $("[data-valmsg-for='c_password']").text("Password is required");
+                    isvalid=false;
+                }
+
+                if(!isvalid){
+                    return;
+                }
+                var formData=new FormData(this);
+
+                $.ajax({
+                    url:"/Home/Login/",
+                    type:"POST",
+                    data:formData,
+                    processData:false,
+                    contentType:false,
+                    success:function(res){
+                        if(res.success){
+                            kendo.alert("Login Successfully");
+                            window.location=res.url;
+                        }
+                        else{
+                            kendo.alert(res.message);
+                        }
+                    },
+                    error:function(res){
+                        kendo.alert(res.message);
+                    }
+                });
+            });
+        });
+    </script>
+}

@@ -1,0 +1,68 @@
+@{
+    ViewData["Title"] = "Login";
+}
+@model treatment_booking.Models.vm_login
+
+<div class="container mt-4">
+    <h3>Login Form</h3>
+    <form action="" id="loginform">
+        <input  id="c_email" name="c_email" placeholder="User Email"/>
+        <span class="text-danger error" data-valmsg-for="c_email"></span><br /><br />
+
+        <input  id="c_password" name="c_password" placeholder="User Password"/>
+        <span class="text-danger error" data-valmsg-for="c_password"></span><br /><br />
+
+        <button type="submit" id="loginButton" class="k-button k-primary w-100 btn-success">Login</button>
+    </form>
+</div>
+
+@section Scripts{
+    <script>
+        $(document).ready(function(){
+            $("#c_email").kendoTextBox();
+            $("#c_password").kendoTextBox().attr("type","Password");
+
+            
+
+            $("#loginform").submit(function(e){
+                e.preventDefault();
+                var c_email = $("#c_email").val().trim();
+            var c_password = $("#c_password").val().trim();
+            var isValid = true;
+            if(c_email == ""){
+                isValid = false;
+                $('[data-valmsg-for="c_email"]').text("Email is required.");
+            }
+            if(c_password == ""){
+                isValid = false;
+                $('[data-valmsg-for="c_password"]').text("Password is required.");
+            }
+
+            if(!isValid){
+                return;
+            }
+            formdata =new FormData(this);
+            console.log(formdata);  
+                $.ajax({
+                    url:"/Home/Login",
+                    type:"POST",
+                    data: formdata,
+                    processData: false,
+                    contentType: false,
+                    success:function(response){
+                        if(response.success){
+                            kendo.alert("Login successful!", "Success");
+                                window.location.href = response.url;
+                        }else{
+                            kendo.alert("Invalid credentials. Please try again.");
+                        }
+                    },
+                    error:function(){
+                        kendo.alert("An error occurred while processing your request.");
+                    }
+                });
+            });
+
+        });
+    </script>
+}

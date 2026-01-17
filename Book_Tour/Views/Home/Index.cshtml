@@ -1,0 +1,256 @@
+﻿@{
+    ViewData["Title"] = "Home Page";
+}
+
+<h3>Tour Booking</h3>
+
+
+
+<div id="tourGrid"></div>
+<br>
+<br>
+<br>
+<button class="btn btn-primary mt-5" id="btnadd">Add Tour</button>
+<br><br>
+<div id="bGrid"></div>
+
+<div id="bookig" style="display: none;">
+    <form id="addbooking">
+       
+            <label for="c_trip">Trip Name</label>
+            <input type="text" id="c_trip" name="c_trip" class="k-textbox form-control" />
+            <span class="text-danger error" data-valmsg-for="c_trip"></span><br><br>
+        
+            <label for="c_seat">Seat</label>
+            <input type="number" id="c_seat" name="c_seat" class="k-textbox form-control" />
+            <span class="text-danger error" data-valmsg-for="c_seat"></span><br><br>
+       
+            <label for="c_price">Price</label>
+            <input type="number" id="c_price" name="c_price" class="k-textbox form-control" />
+            <span class="text-danger error" data-valmsg-for="c_price"></span><br><br>
+        
+        <button type="submit" id="addbook" class="btn btn-success">Submit</button>
+    </form>
+</div>
+
+@section Scripts{
+    <script>
+        function loadGrid(){
+            $("#tourGrid").kendoGrid({
+                dataSource: {
+                    transport: {
+                        read: {
+                            url: "/Admin/Gettrips",
+                            dataType: "json"
+                        }
+                    },
+                    pageSize: 10,
+                    schema: {
+                        data: "data",
+                        total: function(response){
+                            return response.data.length;
+                        }
+                    },
+                    pageSize: 5,
+                },
+                pageable: true,
+                sortable: true,
+                filterable: true,
+                columns: [
+                    { field: "c_id", title: "Trip Id" },
+                    { field: "c_trip", title: "Trip Name" },
+                    { field: "c_seat", title: "Seat" },
+                    { field: "c_price", title: "Price" },
+                    { field: "c_date", title: "Date" }
+                ]
+            });
+        }
+        
+        function loadBookingGrid(){
+            $("#bGrid").kendoGrid({
+                dataSource: {
+                    transport: {
+                        read: {
+                            url: "/Home/Getbookings",
+                            dataType: "json"
+                        }
+                    },
+                    pageSize: 10,
+                    schema: {
+                        data: "data",
+                        total: function(response){
+                            return response.data.length;
+                        }
+                    },
+                    pageSize: 5,
+                },
+                pageable: true,
+                sortable: true,
+                filterable: true,
+                columns: [
+                    { field: "c_id", title: "Booking Id" },
+                    { field: "c_trip", title: "Trip Name" },
+                    { field: "c_seat", title: "Seat" },
+                    { field: "c_price", title: "Price" },
+                    { 
+                        title:"Actions",
+                        width:"300px",
+                        template: `<button class='btn btn-primary update' data-id='#:c_id#' data-trip='#:c_trip#' data-seat='#:c_seat#' data-price='#:c_price#'>update</button>
+                                 <button class='btn btn-danger delete' data-id='#:c_id#'>delete</button>` 
+                    }
+                ]
+            });
+        }
+        $(document).ready(function(){
+            var editingId = null;
+            var c_price=null;
+            loadGrid();
+            loadBookingGrid();
+            var win = $("#bookig").kendoWindow({
+                width: "400px",
+                title: "Add Booking",
+                visible: false,
+                modal: true
+            }).data("kendoWindow");
+
+            $("#btnadd").on("click", function(){
+                win.center().open();
+            });
+            $("#c_trip").kendoDropDownList({
+                optionLabel: "Select Trip",
+                dataTextField: "c_trip",
+                dataValueField: "c_trip",
+                dataSource: {
+                    transport: {
+                        read: {
+                            url: "/Admin/Gettrips",
+                            dataType: "json"
+                        }
+                    },
+                    schema: {
+                        data: "data"
+                    }
+                },
+                change: function(){
+                    var value = this.dataItem();
+                    if (value) {
+                    var price = value.c_price;
+                    c_price = price;
+                    }
+                    console.log(value);
+                    console.log(price);
+                    $("#c_price").data("kendoNumericTextBox").value(price);
+                }
+            }).data("kendoDropDownList");
+            $("#c_seat").kendoNumericTextBox();
+            $("#c_price").kendoNumericTextBox();
+            $("#addbooking").submit(function(e){
+                e.preventDefault();
+                var c_trip = $("#c_trip").val().trim();
+                
+                var c_seat = $("#c_seat").val().trim();
+                var c_price = $("#c_price").val().trim();
+                var cc_price= c_price;
+                var isvalid = true;
+                if(c_trip == ""){
+                    $("[data-valmsg-for='c_trip']").text("Trip is required");
+                    isvalid = false;
+                }
+                if(c_seat == ""){
+                    $("[data-valmsg-for='c_seat']").text("Seat is required");
+                    isvalid = false;
+                }
+                if(c_price == ""){
+                    $("[data-valmsg-for='c_price']").text("Price is required");
+                    isvalid = false;
+                }
+                if(!isvalid){
+                    return;
+                }
+                var url = editingId ? "/Home/UpdateBooking" : "/Home/AddBooking";
+                
+
+                var formData = new FormData();
+                if(editingId){
+                    formData.append("c_id", editingId);
+                }
+                formData.append("c_trip", c_trip);
+                formData.append("c_seat", c_seat);
+                if((c_seat*c_price)== cc_price){
+                        formData.append("c_price", cc_price);
+                    }
+                    else{
+                        var total = c_seat*c_price;
+                        formData.append("c_price", total);
+                    }
+                
+                $.ajax({
+                    url: url,
+                    type: "POST",
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    success: function(res){
+                        if(res.success){
+                           alert("Booking add successfully");
+                           win.close();
+                           loadBookingGrid();
+                        }
+                        else{
+                            kendo.alert(res.message);
+                        }
+                    },
+                    error: function(res){
+                        kendo.alert("An error occurred");
+                    }
+                });
+            });
+
+                $(document).on("click", ".update", function(){
+                    editingId = $(this).data("id");
+                    const trip = $(this).data("trip");
+                    const seat =$(this).data("seat");
+                    const price = c_price;
+                    if((seat*price)== price){
+                        $("input[name='c_price']").val(price);
+                    }
+                    else{
+                        var total = seat*price;
+                        $("input[name='c_price']").val(total);
+                    }
+
+                    $("input[name='c_trip']").val(trip);
+                    $("input[name='c_seat']").val(seat);
+
+                    win.center().open();
+                    win.title("Edit Booking");
+                });
+
+                $(document).on("click",".delete", function(e){
+                    e.preventDefault();
+                    var id = $(this).data("id");
+                    formData = new FormData();
+                    formData.append("c_id", id);
+                    $.ajax({
+                        url: "/Home/DeleteBooking",
+                        type: "POST",
+                        data: formData,
+                        processData: false,
+                        contentType: false,
+                        success: function(res){
+                            if(res.success){
+                               alert("Booking deleted successfully");
+                               loadBookingGrid();
+                            }
+                            else{
+                                kendo.alert(res.message);
+                            }
+                        },
+                        error: function(res){
+                            kendo.alert("An error occurred");
+                        }
+                    });
+                });
+        });
+    </script>
+}

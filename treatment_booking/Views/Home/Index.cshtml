@@ -1,0 +1,301 @@
+﻿@{
+    ViewData["Title"] = "Home Page";
+}
+
+<div id="tgrid"></div><br><br>
+<button class="btn btn-primary" id="addbtn">Add book</button><br><br>
+<div id=bgrid></div>
+
+<div id="addbook">
+    <form action="" id="addform">
+        <label for="c_username">Username:@Context.Session.GetString("c_username")</label><br><br>
+
+        <label for="c_treatmentname"></label>
+        <input name="c_treatmentname" id="c_treatmentname" placeholder="Enter treatment" />
+        <span class="text-danger error" data-valmsg-for="c_treatmentname"></span><br><br>
+
+        <label for="c_mindays"></label>
+        <input name="c_mindays" id="c_mindays" placeholder="Enter treatment minimum day" />
+        <span class="text-danger error" data-valmsg-for="c_mindays"></span><br><br>
+
+        <label for="c_chargeperday"></label>
+        <input name="c_chargeperday" id="c_chargeperday" placeholder="Enter treatment charge per day" />
+        <span class="text-danger error" data-valmsg-for="c_chargeperday"></span><br><br>
+
+        <label for="c_totalamount"></label>
+        <input name="c_totalamount" id="c_totalamount" placeholder="Enter treatment total amount" />
+        <span class="text-danger error" data-valmsg-for="c_totalamount"></span><br><br>
+
+        <label for="c_bookingdate"></label>
+        <input name="c_bookingdate" id="c_bookingdate" placeholder="Enter treatment booking date" />
+        <span class="text-danger error" data-valmsg-for="c_bookingdate"></span><br><br>
+
+        <label for="c_status"></label>
+        <div name="c_status" id="c_status"></div>
+        <span class="text-danger error" data-valmsg-for="c_status"></span><br><br>
+
+        <button class="btn btn-success" type="submit">Add booking</button>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        function loaddata() {
+            $("#tgrid").kendoGrid({
+                dataSource: {
+                    transport: {
+                        read: {
+                            url: "/Admin/Gettreatment",
+                            dataType: "json"
+                        }
+                    },
+                    schema: {
+                        data: "data",
+                        total: "total"
+                    },
+                    pageSize: 5
+                },
+                pageable: true,
+                sortable: true,
+                columns: [
+                    { field: "c_treatmentid", title: "Treatment Id" },
+                    { field: "c_departmentname", title: "Department Name" },
+                    { field: "c_treatmentname", title: "treatmeent Name" },
+                    { field: "c_chargeperday", title: "charge(day)" },
+                    { field: "c_mindays", title: "minimum day" },
+                    { field: "c_maxdays", title: "maximum day" },
+                    { field: "c_status", title: "Status" },
+                ]
+            });
+        }
+        function loaddata1() {
+            $("#bgrid").kendoGrid({
+                dataSource: {
+                    transport: {
+                        read: {
+                            url: "/Home/Getbooking",
+                            dataType: "json"
+                        }
+                    },
+                    schema: {
+                        data: "data",
+                        total: "total"
+                    },
+                    pageSize: 5
+                },
+                pageable: true,
+                sortable: true,
+                columns: [
+                    { field: "c_bookingid", title: "Booking Id" },
+                    { field: "c_username", title: "Peasant Name" },
+                    { field: "c_treatmentname", title: "treatmeent Name" },
+                    { field: "c_mindays", title: "minimum day" },
+                    { field: "c_chargeperday", title: "charge(day)" },
+                    { field: "c_totalamount", title: "Total amount" },
+                    { field: "c_bookingdate", title: "Total amount" },
+                    { field: "c_status", title: "Status" },
+                    {
+                        title: "Actions",
+                        width: "300px",
+                        template: `
+            <button class="btn btn-success editBtn"
+                data-id="#= c_bookingid #"
+                data-username="#= c_username #"
+                data-treatmentname="#= c_treatmentname #"
+                data-mindays="#= c_mindays #"
+                data-chargeperday="#= c_chargeperday #"
+                data-totalamount="#= c_totalamount #"
+                data-bookingdate="#= c_bookingdate #"
+                data-status="#= c_status #">
+                Edit
+            </button>
+            <button class="btn btn-danger deleteBtn"
+                data-id="#= c_bookingid #">
+                Delete
+            </button>
+        `
+                    }
+
+                ]
+            });
+        }
+        $(document).ready(function () {
+            var editingid = null;
+            loaddata();
+            loaddata1();
+            var win = $("#addbook").kendoWindow({
+                title: "Add New Booking",
+                modal: true,
+                visible: false,
+                width: "400px",
+                activate: function () {
+                    this.element.removeAttr("aria-hidden");
+                }
+            }).data("kendoWindow");
+
+
+            $("#addbtn").click(function () {
+                win.center().open();
+            })
+
+            $("#c_treatmentname").kendoDropDownList({
+                optionLabel: "Select Tritment",
+                dataTextField: "c_treatmentname",
+                dataValueField: "c_treatmentname",
+                dataSource: {
+                    transport: {
+                        read: {
+                            url: "/Admin/Gettreatment",
+                            dataType: "json"
+                        }
+                    },
+                    schema: {
+                        data: "data"
+                    }
+                },
+                change: function () {
+                    var value = this.dataItem();
+                    console.log(value.c_mindays);
+                    console.log(value.c_chargeperday)
+                    console.log((value.c_mindays * value.c_chargeperday));
+                    $("#c_mindays").data("kendoNumericTextBox").value(value.c_mindays);
+                    $("#c_chargeperday").data("kendoNumericTextBox").value(value.c_chargeperday);
+                    $("#c_totalamount").data("kendoNumericTextBox").value((value.c_mindays * value.c_chargeperday));
+                }
+            }).data("kendoDropDownList");
+            $("#c_mindays").kendoNumericTextBox();
+            $("#c_chargeperday").kendoNumericTextBox();
+            $("#c_totalamount").kendoNumericTextBox();
+            $("#c_bookingdate").kendoDatePicker({
+                format: "dd-MM-yyyy",
+                value: new Date()
+            });
+            $("#c_status").kendoRadioGroup({
+                items: [
+                    { label: "Active", value: "Active" },
+                    { label: "Not Active", value: "Not Active" }
+                ],
+                value: "Active",
+                layout: "horizontal"
+            }).data("kendoRadioGroup");
+
+
+            $("#addform").submit(function (e) {
+                e.preventDefault();
+
+                var c_treatmentname = $("#c_treatmentname").val().trim();
+                var c_mindays = $("#c_mindays").val().trim();
+                var c_chargeperday = $("#c_chargeperday").val().trim();
+                var c_totalamount = $("#c_totalamount").val().trim();
+                var c_bookingdate = $("#c_bookingdate").val().trim();
+                var c_status = $("#c_status").data("kendoRadioGroup").value();
+                var isvalid = true;
+
+                if (c_treatmentname == "") {
+                    isvalid = false;
+                    $("[data-valmsg-for='c_treatmentname']").text("Please Enter treatment.");
+                }
+                if (c_mindays == "") {
+                    isvalid = false;
+                    $("[data-valmsg-for='c_mindays']").text("Please Enter treatment minimum day.");
+                }
+                if (c_chargeperday == "") {
+                    isvalid = false;
+                    $("[data-valmsg-for='c_chargeperday']").text("Please Enter treatment chage per day.");
+                }
+                if (c_totalamount == "") {
+                    isvalid = false;
+                    $("[data-valmsg-for='c_totalamount']").text("Please Enter treatment total amount.");
+                }
+                if (c_bookingdate == "") {
+                    isvalid = false;
+                    $("[data-valmsg-for='c_bookingdate']").text("Please Enter treatment booking date.");
+                }
+                if (c_status == "") {
+                    isvalid = false;
+                    $("[data-valmsg-for='c_status']").text("Please Enter treatment status.");
+                }
+                if (!isvalid) {
+                    return;
+                }
+
+                var formdata = new FormData(this);
+                formdata.append("c_status", c_status);
+                formdata.append("c_totalamount",(c_chargeperday*c_mindays));
+                formdata.append("c_bookingdate", c_bookingdate);
+                var url = editingid ? "/Home/Editbooking" : "/Home/Addbooking";
+                if (editingid) {
+                    formdata.append("c_bookingid", editingid);
+                }
+                $.ajax({
+                    url: url,
+                    type: "POST",
+                    data: formdata,
+                    contentType: false,
+                    processData: false,
+                    success: function (res) {
+                        if (res.success) {
+                            kendo.alert("Treatment booking done.");
+                            loaddata1();
+                            win.close();
+                        }
+                        else {
+                            kendo.alert("Tretment booking failed.");
+                        }
+                    },
+                    error: function () {
+                        kendo.alert("Error in add booking.");
+                    }
+                });
+            });
+            $(document).on("click", ".editBtn", function (e) {
+                editingid = $(this).data("id");
+                const c_username = $(this).data("username");
+                const c_treatmentname = $(this).data("treatmentname");
+                const c_mindays = $(this).data("mindays");
+                const c_chargeperday = $(this).data("chargeperday");
+                const c_totalamount = $(this).data("totalamount");
+                const c_bookingdate = $(this).data("bookingdate");
+                const c_status = $(this).data("status");
+
+                $("input[name='c_totalamount']").val((c_mindays * c_chargeperday));
+                $("#c_treatmentname").data("kendoDropDownList").value(c_treatmentname);
+                $("input[name='c_chargeperday']").val(c_chargeperday);
+                $("input[name='c_mindays']").val(c_mindays);
+                $("input[name='c_bookingdate']").val(c_bookingdate);
+                $("#c_status").data("kendoRadioGroup").value(c_status);
+                win.center().open();
+                win.title("Edit treatment");
+            });
+
+            $(document).on("click", ".deleteBtn", function (e) {
+                e.preventDefault();
+                var id = $(this).data("id");
+                var formdata = new FormData();
+                formdata.append("c_bookingid", id);
+                $.ajax({
+                    url: "/Home/Deletebooking",
+                    type: "POST",
+                    data: formdata,
+                    processData: false,
+                    contentType: false,
+                    success: function (res) {
+                        if (res.success) {
+                            kendo.alert("delete successfully Done.");
+                            loaddata();
+                        }
+                        else {
+                            kendo.alert("Failed to delete opration.");
+                        }
+                    },
+                    error: function () {
+                        kendo.alert("Error in delete treatment");
+                    }
+                });
+            });
+
+
+
+        });
+    </script>
+}

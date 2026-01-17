@@ -1,0 +1,67 @@
+@model MVC.t_User
+
+<div class="container mt-4">
+
+<h3>Login Form</h3>
+
+
+<form action="" id="myform">
+
+<input id="Email" name="Email" placeholder="User Email"/>
+<span class="text-danger error" data-valmsg-for="Email"></span><br /><br />
+
+<input id="Password" name="Password" placeholder="User Password"/>
+<span class="text-danger error" data-valmsg-for="Password"></span><br /><br />
+
+
+<button id="submitBtn" type="submit" class="k-button k-primary w-100 btn-success">
+            Login
+</button>
+</form>
+
+
+</div>
+
+@section Scripts{
+
+    <script>
+
+        $(document).ready(function(){
+
+            $("#Email").kendoTextBox();
+            $("#Password").kendoTextBox().attr("type","Password");
+
+            $("#myform").submit(function(e){
+
+                e.preventDefault();
+
+                formData=new FormData(this);
+
+                $.ajax({
+
+                    url:"/Home/Login/",
+                    type:"POST",
+                    data:formData,
+                    processData:false,
+                    contentType:false,
+                    success:function(res){
+                        if(res.success){
+
+                            kendo.alert("Login Successfully");
+                            window.location=res.redirectUrl;
+                        }
+                        else{
+                            kendo.alert(res.message);
+                        }
+                    },
+                    error:function(res){
+                        kendo.alert(res.message);
+                    }
+
+                });
+
+            });
+
+        });
+    </script>
+}

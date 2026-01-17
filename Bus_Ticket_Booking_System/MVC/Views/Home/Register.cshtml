@@ -1,0 +1,96 @@
+@model MVC.t_User
+
+<div class="container mt-4">
+
+<h3>Register Form</h3>
+
+
+<form action="" id="myform">
+
+    
+<input id="Name" name="Name" placeholder="User Name"/>
+<span class="text-danger error" data-valmsg-for="Name"></span><br /><br />
+
+<input id="Email" name="Email" placeholder="User Email"/>
+<span class="text-danger error" data-valmsg-for="Email"></span><br /><br />
+
+<input id="Password" name="Password" placeholder="User Password"/>
+<span class="text-danger error" data-valmsg-for="Password"></span><br /><br />
+
+<input id="Mobile" name="Mobile" placeholder="User Mobile Number"/>
+<span class="text-danger error" data-valmsg-for="Mobile"></span><br /><br />
+
+<div id="Gender"></div>
+<input type="hidden" id="Gender" name="Gender" />
+<span class="text-danger error" data-valmsg-for="Gender"></span><br /><br />
+
+ <button id="submitBtn" type="submit" class="k-button k-primary w-100 btn-success">
+            Register
+        </button>
+
+
+</form>
+
+
+</div>
+
+@section Scripts{
+
+    <script>
+
+        $(document).ready(function(){
+
+            $("#Name").kendoTextBox();
+            $("#Email").kendoTextBox();
+            $("#Password").kendoTextBox().attr("type","Password");
+            $("#Mobile").kendoTextBox();
+
+             $("#Gender").kendoRadioGroup({
+                layout:"horizontal",
+                items:[
+                    {label:"Male",value:"Male"},
+                    {label:"Female",value:"Female"}
+                ]
+            });
+
+
+            $("#myform").submit(function(e){
+
+                e.preventDefault();
+                var Gender=$("#Gender").data("kendoRadioGroup").value();
+
+                formData=new FormData(this);
+                
+                formData.append("Gender",Gender);
+
+
+                $.ajax({
+
+                    url:"/Home/Register",
+                    type:"POST",
+                    data:formData,
+                    contentType:false,
+                    processData:false,
+                    success:function(res){
+
+                        if(res.success){
+                            kendo.alert("User Register Successfully");
+                        }
+                        else{
+                            kendo.alert(res.message);
+                        }
+                    },
+                    error:function(res){
+                        kendo.alert(res.message);
+                    }
+
+
+
+                });
+
+            });
+
+
+        });
+    </script>
+}

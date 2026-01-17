@@ -1,0 +1,145 @@
+@{
+    ViewData["Title"] = "Register";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+@model Book_Tour.Models.t_user
+<div class="container mt-4">
+    <h3>Register Form</h3>
+    <form action="" id="myform">
+        <input  id="c_username" name="c_username" placeholder="User Name"/>
+        <span class="text-danger error" data-valmsg-for="c_username"></span><br /><br />
+
+        <input  id="c_email" name="c_email" placeholder="User Email"/>
+        <span class="text-danger error" data-valmsg-for="c_email"></span><br /><br />
+
+        <input  id="c_password" name="c_password" placeholder="User Password"/>
+        <span class="text-danger error" data-valmsg-for="c_password"></span><br /><br />
+
+        <input  id="c_state" name="c_state" placeholder="State"/>
+        <span class="text-danger error" data-valmsg-for="c_state"></span><br /><br />
+
+        <input  id="c_city" name="c_city" placeholder="City"/>
+        <span class="text-danger error" data-valmsg-for="c_city"></span><br /><br />
+
+        <input type="file" id="c_imagefile" name="c_imagefile" placeholder="Image URL"/>
+        <span class="text-danger error" data-valmsg-for="c_imagefile"></span><br /><br />
+
+        <input  id="c_dob" name="c_dob" type = "date"/>
+        <span class="text-danger error" data-valmsg-for = "c_dob"></span><br /><br />
+
+        <button type="submit" id="registerButton" class="k-button k-primary w-100 btn-success">Register</button>
+    </form>
+</div>
+
+@section Scripts{
+    <script>
+        $(document).ready(function(){
+            $("#c_username").kendoTextBox();
+            $("#c_email").kendoTextBox();
+            $("#c_password").kendoTextBox().attr("type","Password");
+            var state=[
+            { id: 1, name: "Gujarat" },
+            { id: 2, name: "Maharashtra" }
+            ];
+            var stateDropdown=$("#c_state").kendoDropDownList({
+                optionLabel: "--Select State--",
+                dataTextField: "name",
+                dataValueField: "name",
+                dataSource: state,
+                change: function(){
+                    var stateId=this.dataItem().id;
+                    var filteredCity=city.filter(c=>c.stateId==stateId);
+                    cityDropdown.dataSource.data(filteredCity);
+                    cityDropdown.value("");
+                }
+            }).data("kendoDropDownList");
+            var city=[
+            { id: 1, name: "Ahmedabad", stateId: 1 },
+            { id: 2, name: "Surat", stateId: 1 },
+            { id: 3, name: "Mumbai", stateId: 2 },
+            { id: 4, name: "Pune", stateId: 2 }
+            ];
+            var cityDropdown=$("#c_city").kendoDropDownList({
+                optionLabel: "--Select City--",
+                dataTextField: "name",
+                dataValueField: "name",
+                dataSource: []
+            }).data("kendoDropDownList");
+
+            $("#c_dob").kendoDatePicker();
+
+            $("#myform").submit(function(e){
+                e.preventDefault();
+                var isvalid=true;
+
+                $(".error").text("");
+
+                var name=$("#c_username").val().trim();
+                var email=$("#c_email").val().trim();
+                var password=$("#c_password").val().trim();
+                var state=$("#c_state").val().trim();
+                var city=$("#c_city").val().trim();
+                var image = $("#c_imagefile")[0].files[0];
+                var dob=$("#c_dob").val().trim();
+
+                if(name == ""){
+                    $("[data-valmsg-for='c_username']").text("Name is required");
+                    isvalid=false;
+                }
+                if(email == ""){
+                    $("[data-valmsg-for='c_email']").text("Email is required");
+                    isvalid=false;
+                }
+                if(password == ""){
+                    $("[data-valmsg-for='c_password']").text("Password is required");
+                    isvalid=false;
+                }
+                if(state == ""){
+                    $("[data-valmsg-for='c_state']").text("State is required");
+                    isvalid=false;
+                }
+                if(city == ""){
+                    $("[data-valmsg-for='c_city']").text("City is required");
+                    isvalid=false;
+                }
+                if(!image){
+                    $("[data-valmsg-for='c_imagefile']").text("Image is required");
+                    isvalid=false;
+                }
+                if(dob == ""){
+                    $("[data-valmsg-for='c_dob']").text("Date of Birth is required");
+                    isvalid=false;
+                }
+
+                if(!isvalid){
+                    return;
+                }
+
+                var formData=new FormData(this);
+                    formData.append("c_imagefile",image);
+                    formData.append("c_dob",dob);
+                    formData.append("c_state",state);
+                    formData.append("c_city",city);
+                $.ajax({
+                    url:"/Home/Register/",
+                    type:"POST",
+                    data:formData,
+                    processData:false,
+                    contentType:false,
+                    success:function(res){
+                        if(res.success){
+                            kendo.alert("Registered Successfully");
+                            window.location=res.url;
+                        }
+                        else{
+                            kendo.alert(res.message);
+                        }
+                    },
+                    error:function(res){
+                        kendo.alert(res.message);
+                    }
+                });
+            });
+        });
+    </script>
+}

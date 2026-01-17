@@ -1,0 +1,216 @@
+﻿@{
+    ViewData["Title"] = "Home Page";
+}
+
+<button class="btn btn-primary" id="addBtn">Add Leave</button> 
+<button class="btn btn-secondary" id="getBtn">Get Salary</button><br><br>
+
+<div id="lgrid"></div>
+
+<div id="addleave">
+    <form action="" id="Addleave">
+        <label for="c_username">Username: @Context.Session.GetString("c_username")</label><br><br>
+
+        <label for="c_fdate">FromDate:</label>
+        <input name="c_fdate" id="c_fdate" placeholder="Please Enter From Date">
+        <span class="text-danger error" data-valmsg-for="c_fdate"></span><br><br>
+
+        <label for="c_tdate">ToDate:</label>
+        <input name="c_tdate" id="c_tdate" placeholder="Please Enter To Date">
+        <span class="text-danger error" data-valmsg-for="c_tdate"></span><br><br>
+
+        <label for="c_totalday">Total Day Leave: <span id="tday"></span></label>
+        <br><br>
+
+        <label for="c_rleave">Reason Leave:</label>
+        <input name="c_rleave" id="c_rleave" placeholder="Please Enter Reason Of Leave">
+        <span class="text-danger error" data-valmsg-for="c_rleave"></span><br><br>
+
+        
+        <button class="k-button k-primary btn-success w-100">Add Leave</button>
+    </form>
+</div>
+<div id="getleave">
+    <p>Leaves:<span id="c_leave"></span></p><br><br>
+    <p>Total Cost Leaves:<span id="c_totalcost"></span></p><br><br>
+    <p>Extera Hours:<span id="c_ehours"></span></p><br><br>
+    <p>Total Cost Extera Hours:<span id="c_totalextra"></span></p><br><br>
+    <p>Total Salary:<span id="c_totalsalary"></span></p><br><br>
+</div>
+@section Scripts{
+    <script>
+        function loaddata(){
+            $("#lgrid").kendoGrid({
+                dataSource:{
+                    transport:{
+                        read:{
+                            url:"/Home/Getleave",
+                            dataType:"json"
+                        }
+                    },
+                    schema:{
+                        data:"data",
+                        total: function(data) { return data.length; } 
+                    },
+                    pageSize:5,
+                },
+                pageable: true,
+                sortable:true,
+                filterable:true,
+                columns:[
+                    {field:"c_lid",title:"Leave ID"},
+                    {field:"c_username",title:"Username"},
+                    {field:"c_fdate",title:"From Date"},
+                    {field:"c_tdate",title:"To Date"},
+                    {field:"c_totalday",title:"Totalday"},
+                    {field:"c_rleave",title:"Reason Of Leave"},
+                ]
+            });
+        }
+        function counttotalday(start,end){
+            if(!start || !end){
+                return 0;
+            }
+            var count=0;
+            var startdate = new Date(start);
+            while(startdate<=end){
+                var day=startdate.getDay();
+                if(day !== 0 && day !== 6){
+                    count++;
+                }
+                startdate.setDate(startdate.getDate()+1);
+            }
+            return count;
+
+        }
+        
+        $(document).ready(function(){
+            var user=null;
+            loaddata();
+            var totalday=null;
+            var win =$("#addleave").kendoWindow({
+                        title:"Add Leaves",
+                        modal:true,
+                        visible:false,
+                        width:"400px"
+                    }).data("kendoWindow");
+            $("#addBtn").click(function(){
+                win.center().open();
+            });
+            var win1 =$("#getleave").kendoWindow({
+                        title:"Get Selert Statistics",
+                        modal:true,
+                        visible:false,
+                        width:"400px"
+                    }).data("kendoWindow");
+            $(document).on("click", "#getBtn", function () {
+                win1.center().open();
+                
+                $.ajax({
+                    url: "/Home/Getstatistic",
+                    type: "GET",
+                    success: function (res) {
+                        if (res.success) {
+                            $("#c_leave").text(res.data.c_totalday);
+                            $("#c_totalcost").text(res.data.c_totalday * 8 * res.data.c_hsalary);
+                            $("#c_ehours").text(res.data.c_extrah);
+                            $("#c_totalextra").text(res.data.c_extrah*res.data.c_ecolst);
+                                console.log((res.data.c_salary) - (res.data.c_totalday * 8 * res.data.c_hsalary));
+                            $("#c_totalsalary").text((res.data.c_salary) - (res.data.c_totalday * 8 * res.data.c_hsalary)+(res.data.c_extrah*res.data.c_ecolst));
+                        }
+                        else {
+                            kendo.alert("Data dont show some error.")
+                        }
+                    },
+                    error: function () {
+                        kendo.alert("Error in statistics solve please.")
+                    }
+                });
+            });
+            $("#c_fdate").kendoDatePicker({
+                format:"dd-MM-yyyy",
+                disableDates:function(date){
+                    if(!date){
+                        return;
+                    }
+                    return date.getDay() ===0 || date.getDay()===6;
+                }
+            });
+            $("#c_tdate").kendoDatePicker({
+                format:"dd-MM-yyyy",
+                disableDates:function(date){
+                    if(!date){
+                        return;
+                    }
+                    return date.getDay() === 0 || date.getDay() ===6;
+                },
+                change:countday
+            });
+            $("#c_rleave").kendoTextArea({
+                rows:2
+            });
+
+            function countday(){
+                var start=$("#c_fdate").data("kendoDatePicker").value();
+                 var end=$("#c_tdate").data("kendoDatePicker").value();
+                 if(start && end && start <= end){
+                    var result=counttotalday(start,end);
+                    totalday=result;
+                    $("#tday").text(result);
+                 }
+                 else{
+                    $("#tday").text(0);
+                 }
+            }
+            countday();
+
+            $("#Addleave").submit(function(e){
+                e.preventDefault();
+                var c_fdate=$("#c_fdate").val().trim();
+                var c_tdate=$("#c_tdate").val().trim();
+                var c_rleave=$("#c_rleave").val().trim();
+                var isvalid=true;
+                if(c_fdate==""){
+                    isvalid=false;
+                    $("[data-valmsg-for='c_fdate']").text("Please Enter From Date");
+                }
+                if(c_tdate==""){
+                    isvalid=false;
+                    $("[data-valmsg-for='c_tdate']").text("Please Enter To Date");
+                }
+                if(c_rleave==""){
+                    isvalid=false;
+                    $("[data-valmsg-for='c_rleave']").text("Please Enter Reason Of Leave");
+                }
+                if(!isvalid){
+                    return;
+                }
+                var fordate=new FormData(this);
+                fordate.append("c_totalday",totalday);
+                fordate.append("c_fdate",c_fdate);
+                fordate.append("c_tdate",c_tdate);
+                $.ajax({
+                    url:"/Home/Addleave",
+                    data:fordate,
+                    type:"POST",
+                    processData:false,
+                    contentType:false,
+                    success:function(res){
+                        if(res.success){
+                            kendo.alert("Add Leave Done.");
+                            win.close();
+                            loaddata();
+                        }
+                        else{
+                            kendo.alert(res.message);
+                        }
+                    },
+                    error:function(){
+                        kendo.alert("Error in Add Leave.");
+                    }
+                });
+
+            });
+        });
+    </script>
+}

@@ -1,0 +1,179 @@
+@{
+    ViewData["Title"] = "Update Profile";
+}
+
+
+
+<div class="container mt-5">
+    <form action="" id="registerform">
+        <img src="" id="c_image" style="width: 100px; hight:100px;"><br><br>
+        <label for="c_username">Username:</label>
+        <input name="c_username" id="c_username" placeholder="Please Enter Username">
+        <span class="text-danger error" data-valmsg-for="c_username"></span><br><br>
+
+        <label for="c_email">Email:</label>
+        <input name="c_email" id="c_email" placeholder="Please Enter Email Address" readonly>
+        <span class="text-danger error" data-valmsg-for="c_email"></span><br><br>
+
+        @* <label for="c_password">Password:</label>
+        <input name="c_password" id="c_password" placeholder="Please Enter Password">
+        <span class="text-danger error" data-valmsg-for="c_password"></span><br><br> *@
+
+        <label for="c_state">State:</label>
+        <input name="c_state" id="c_state" placeholder="Please Enter State">
+        <span class="text-danger error" data-valmsg-for="c_state"></span><br><br>
+
+        <label for="c_city">City:</label>
+        <input name="c_city" id="c_city" placeholder="Please Enter City">
+        <span class="text-danger error" data-valmsg-for="c_city"></span><br><br>
+
+        <label for="c_imagefile">Image:</label>
+        <input name="c_imagefile" id="c_imagefile" type="file">
+        <span class="text-danger error" data-valmsg-for="c_imagefile"></span><br><br>
+
+        <label for="c_dob">Date Of Birth:</label>
+        <input name="c_dob" id="c_dob" placeholder="Please Enter Dob">
+        <span class="text-danger error" data-valmsg-for="c_dob"></span><br><br>
+
+
+        <button class="k-button k-primary btn-success w-100">Update</button>
+    </form>
+</div>
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            $.ajax({
+                url: "/Home/Profile",
+                type: "GET",
+                processData: false,
+                contentType: false,
+                success: function (res) {
+                    if (res.success) {
+                        $("#c_username").val(res.data.c_username);
+                        $("#c_email").val(res.data.c_email);
+                        $("#c_password").val(res.data.c_password);
+                        $("#c_state").data("kendoDropDownList").value(res.data.c_state);
+                        var stateId = state.find(s => s.state === res.data.c_state).Id;
+                        var cityfilter = city.filter(c => c.stateId == stateId);
+                        citydropdown.dataSource.data(cityfilter);
+
+                        // Set city
+                        citydropdown.value(res.data.c_city);
+                        $("#c_image").attr("src", "/UserImages/" + res.data.c_image);
+                        $("#c_dob").data("kendoDatePicker").value(res.data.c_dob);
+                    } else {
+                        kendo.alert(res.message);
+                    }
+                },
+                error: function () {
+                    kendo.alert("Error In Get Profile Data.");
+                }
+            });
+            $("#c_username").kendoTextBox();
+            $("#c_email").kendoTextBox();
+            $("#c_password").kendoTextBox().attr("type", "Password");
+            var state = [
+                { Id: 1, state: "Gujarat" },
+                { Id: 2, state: "Maharastr" }
+            ];
+            $("#c_state").kendoDropDownList({
+                optionLabel: "Select State",
+                dataTextField: "state",
+                dataValueField: "state",
+                dataSource: state,
+                change: function () {
+                    var val = this.dataItem().Id;
+                    var cityfilter = city.filter(c => c.stateId == val);
+                    citydropdown.dataSource.data(cityfilter);
+                    citydropdown.value("");
+                }
+            }).data("kendoDropDownList");
+            var city = [
+                { stateId: 1, value: "Surat" },
+                { stateId: 1, value: "Bhavnagar" },
+                { stateId: 2, value: "Mumbai" },
+                { stateId: 2, value: "Nasik" }
+            ]
+            var citydropdown = $("#c_city").kendoDropDownList({
+                optionLabel: "Select City",
+                dataTextField: "value",
+                dataValueField: "value",
+                dataSource: [],
+            }).data("kendoDropDownList");
+
+            $("#c_dob").kendoDatePicker();
+            $("#c_imagefile").kendoUpload({
+                multiple: false
+            });
+
+            $("#registerform").submit(function (e) {
+                e.preventDefault();
+                var c_username = $("#c_username").val().trim();
+                var c_email = $("#c_email").val().trim();
+                var c_password = $("#c_password").val().trim();
+                var c_state = $("#c_state").val().trim();
+                var c_city = $("#c_city").val().trim();
+                var c_dob = $("#c_dob").val().trim();
+                var image = $("#c_imagefile").data("kendoUpload").getFiles();
+                var c_imagefile = image.length > 0 ? image[0].rawFile : null;
+                var isvalid = true;
+
+                if (c_username == "") {
+                    isvalid = false;
+                    $("[data-valmsg-for='c_username']").text("Please Enter Username.");
+                }
+                if (c_email == "") {
+                    isvalid = false;
+                    $("[data-valmsg-for='c_email']").text("Please Enter Email Address.");
+                }
+                if (c_password == "") {
+                    isvalid = false;
+                    $("[data-valmsg-for='c_password']").text("Please Enter Password.");
+                }
+
+                if (c_state == "") {
+                    isvalid = false;
+                    $("[data-valmsg-for='c_state']").text("Please Enter State.");
+                }
+                if (c_city == "") {
+                    isvalid = false;
+                    $("[data-valmsg-for='c_city']").text("Please Enter City.");
+                }
+                if (!c_imagefile) {
+                    isvalid = false;
+                    $("[data-valmsg-for='c_imagefile']").text("Please Enter Image.");
+                }
+                if (c_dob == "") {
+                    isvalid = false;
+                    $("[data-valmsg-for='c_dob']").text("Please Enter Dob.");
+                }
+                if (!isvalid) {
+                    return;
+                }
+                var formdata = new FormData(this);
+                formdata.append("c_city", c_city);
+                formdata.append("c_state", c_state);
+                formdata.append("c_dob", c_dob);
+                formdata.append("c_imagefile", c_imagefile);
+                $.ajax({
+                    url: "/Home/UpdateProfile",
+                    data: formdata,
+                    type: "POST",
+                    processData: false,
+                    contentType: false,
+                    success: function (res) {
+                        if (res.success) {
+                            kendo.alert("Update Successfully Done.");
+                        }
+                        else {
+                            kendo.alert("Update Failed.");
+                        }
+                    },
+                    error: function () {
+                        kendo.alert("Error in Update So set this");
+                    }
+                })
+            })
+        })
+    </script>
+}

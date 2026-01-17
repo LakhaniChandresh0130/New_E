@@ -1,0 +1,326 @@
+@{
+    ViewData["Title"] = "Admin Dashboard";
+}
+<h1>Admin Dashboard</h1>
+<button class="btn btn-primary mt-5" id="addTourBtn">Add Tour</button><br><br>
+<div id="agrid"></div>
+
+
+<div id="addTourModal" style="display: none;">
+    <form id="addTourForm">
+        <label for="c_trip">Trip Name:</label>
+        <input id="c_trip" name="c_trip" placeholder="Trip Name" />
+        <span class="text-danger error" data-valmsg-for="c_trip"></span><br /><br />
+        <label for="c_seat">Seat:</label>
+        <input id="c_seat" name="c_seat" placeholder="Seat" />
+        <span class="text-danger error" data-valmsg-for="c_seat"></span><br /><br />
+        <label for="c_price">Price:</label>
+        <input id="c_price" name="c_price" placeholder="Price" />
+        <span class="text-danger error" data-valmsg-for="c_price"></span><br /><br />
+        <label for="c_date">Date:</label>
+        <input id="c_date" name="c_date" placeholder="Date" />
+        <span class="text-danger error" data-valmsg-for="c_date"></span><br /><br />
+        <button id="submitbtn" type="submit" class="btn btn-success">Add Tour</button>
+    </form>
+</div>
+
+<div id="Expense" style="display: none;">
+    <form id="addExpenseForm">
+        <input type="hidden" id="c_id" name="tourId" />
+        <label for="c_expense">Expense Description:</label>
+        <input id="c_expense" name="c_expense" placeholder="Expense Description" />
+        <span class="text-danger error" data-valmsg-for="c_expense"></span><br /><br />
+        <label for="c_amount">Amount:</label>
+        <input id="c_amount" name="c_amount" placeholder="Amount" />
+        <span class="text-danger error" data-valmsg-for="c_amount"></span><br /><br />
+        <button id="submitExpenseBtn" type="submit" class="btn btn-success">Add Expense</button>
+    </form>
+</div>
+
+<div id="profitWindow">
+    <h3>Profit Details</h3>
+    <p><b>Tour Id:</b><span id="c_id"></span></p>
+    <p><b>Total Income:</b><span id="c_income"></span></p>
+    <p><b>Total Expenses:</b><span id="c_expenses"></span></p>
+    <p><b>Profit:</b><span id="c_profit"></span></p>
+</div>
+
+<div id="availableWindow">
+    <h3>Available Seat Details</h3>
+    <p><b>Available Seats:</b><span id="c_a_seat"></span></p>
+</div>
+
+@section Scripts {
+    <script>
+        var editingId=null;
+        function LoadTourData() {
+            $("#agrid").kendoGrid({
+                dataSource: {
+                    transport: {
+                        read: {
+                            url: "/Admin/Gettrips",
+                            dataType: "json"
+                        }
+                    },
+                    schema: {
+                        data: "data",
+                        total: "total"
+                    },
+                    pageSize: 10
+                },
+                pageable: true,
+                sortable: true,
+                columns: [
+                    { field: "c_id", title: "Tour ID" },
+                    { field: "c_trip", title: "Tour Name" },
+                    { field: "c_seat", title: "Tour Seat" },
+                    { field: "c_price", title: "Tour Price" },
+                    { field: "c_date", title: "Tour Date" },
+                    {
+                        title: "Actions",
+                        width: "700px",
+                        template: `<button class="btn btn-success editBtn" data-id="#:c_id#" data-trip="#:c_trip#" data-seat="#:c_seat#" data-price="#:c_price#" data-date="#:c_date#">Edit</button>
+                                      <button class="btn btn-danger deleteBtn" data-id="#:c_id#">Delete</button>
+                                      <button class="btn btn-secondary expense" data-id="#:c_id#">Add Expense</button>
+                                      <button class="btn btn-success profit" data-id="#:c_id#">Profit</button>
+                                      <button class="btn btn-secondary available" data-id="#:c_id#">Available seat</button>`
+                    }
+                ]
+            });
+        }
+
+        $(document).ready(function () {
+            LoadTourData();
+
+            var win = $("#addTourModal").kendoWindow({
+                title: "Add New Tour",
+                modal: true,
+                visible: false,
+                width: "400px"
+            }).data("kendoWindow");
+
+            var win3=$("#availableWindow").kendoWindow({
+                title: "Available Seat Details",
+                modal: true,
+                visible: false,
+                width: "400px"
+            }).data("kendoWindow");
+
+            $("#agrid").on("click", ".available", function () {
+                win3.center().open();
+                var id = $(this).data("id");
+                @* formdata=new FormData();
+                formdata.append("c_id",id); *@
+                $.ajax({
+                    url: "/Admin/GetAvailableSeats",
+                    type: "GET",
+                    data: { c_id: id },
+                    success: function (response) {
+                        if (response.success) {
+                            $("#c_a_seat").text(response.data);
+                            console.log(response.data);
+                            
+                        } else {
+                            kendo.alert("Failed to fetch available seat details.");
+                        }
+                    },
+                    error: function () {
+                        kendo.alert("Error occurred while fetching available seat details.");
+                    }
+                });
+            });
+
+            var win2= $("#profitWindow").kendoWindow({
+                title: "Profit Details",
+                modal: true,
+                visible: false,
+                width: "400px"
+            }).data("kendoWindow");
+
+            $("#agrid").on("click", ".profit", function () {
+                win2.center().open();
+                var id = $(this).data("id");
+                @* formdata=new FormData();
+                formdata.append("c_id",id); *@
+                $.ajax({
+                    url: "/Admin/GetExpenses",
+                    type: "GET",
+                    data: { c_id: id },
+                    success: function (response) {
+                        if (response.success) {
+                            $("#c_id").text(response.data.c_id);
+                            $("#c_income").text(response.data.c_income);
+                            $("#c_expenses").text(response.data.c_expenses);
+                            $("#c_profit").text(response.data.c_profit);
+                            console.log(response.data);
+                            
+                        } else {
+                            kendo.alert("Failed to fetch profit details.");
+                        }
+                    },
+                    error: function () {
+                        kendo.alert("Error occurred while fetching profit details.");
+                    }
+                });
+            });
+
+
+            var win1 = $("#Expense").kendoWindow({
+                title: "Add Expense",
+                modal: true,
+                visible: false,
+                width: "400px"
+            }).data("kendoWindow");
+
+            $("#c_expense").kendoTextBox();
+            $("#c_amount").kendoNumericTextBox();
+            $("#agrid").on("click", ".expense", function () {
+                var id = $(this).data("id");
+                $("#c_id").val(id);
+                win1.center().open();
+           
+            $("#addExpenseForm").submit(function (e) {
+                e.preventDefault();
+                var expense = $("#c_expense").val().trim();
+                var amount = $("#c_amount").val().trim();
+                var isvalid = true;
+                if (expense === "") {
+                    isvalid = false;
+                    $("[data-valmsg-for='c_expense']").text("Expense Description is required.");
+                }
+                if (amount === "") {
+                    isvalid = false;
+                    $("[data-valmsg-for='c_amount']").text("Amount is required.");
+                }
+                if (!isvalid) {
+                    return;
+                }
+                var formdata = new FormData(this);
+                formdata.append("c_id", $("#c_id").val());
+                $.ajax({
+                    url: "/Admin/AddExpense",
+                    type: "POST",
+                    data: formdata,
+                    processData: false,
+                    contentType: false,
+                    success: function (response) {
+                        if (response.success) {
+                            alert("Expense added successfully!");
+                            win1.close();
+                        } else {
+                            kendo.alert("Failed to add expense.");
+                        }
+                    },
+                    error: function () {
+                        kendo.alert("Error occurred while adding expense.");
+                    }
+                });
+            });
+             });
+            $("#addTourBtn").click(function () {
+                win.center().open();
+            });
+
+            $("#c_trip").kendoTextBox();
+            $("#c_seat").kendoNumericTextBox();
+            $("#c_price").kendoNumericTextBox();
+            $("#c_date").kendoDatePicker({
+                format: "yyyy-MM-dd"
+            });
+
+            $("#addTourForm").submit(function (e) {
+                e.preventDefault();
+                var trip = $("#c_trip").val().trim();
+                var seat = $("#c_seat").val().trim();
+                var price = $("#c_price").val().trim();
+                var date = $("#c_date").val().trim();
+                var isvalid = true;
+                if (trip === "") {
+                    isvalid = false;
+                    $("[data-valmsg-for='c_trip']").text("Trip Name is required.");
+                }
+                if (seat === "") {
+                    isvalid = false;
+                    $("[data-valmsg-for='c_seat']").text("Seat is required.");
+                }
+                if (price === "") {
+                    isvalid = false;
+                    $("[data-valmsg-for='c_price']").text("Price is required.");
+                }
+                if (date === "") {
+                    isvalid = false;
+                    $("[data-valmsg-for='c_date']").text("Date is required.");
+                }
+                if (!isvalid) {
+                    return;
+                }
+                var formdata = new FormData(this);
+                let url= editingId ? "/Admin/Updatetrip" : "/Admin/Addtrip";
+                if(editingId){
+                    formdata.append("c_id", editingId);
+                }
+                $.ajax({
+                    url: url,
+                    type: "POST",
+                    data: formdata,
+                    processData: false,
+                    contentType: false,
+                    success: function (response) {
+                        if (response.success) {
+                            alert("Tour added successfully!");
+                            win.close();
+                            LoadTourData();
+                        } else {
+                            kendo.alert("Failed to add tour.");
+                        }
+                    },
+                    error: function () {
+                        kendo.alert("Error occurred while adding tour.");
+                    }
+                });
+            });
+
+            $(document).on("click", ".editBtn", function (e) {
+                editingId=$(this).data("id");
+                const trip=$(this).data("trip");
+                const seat=$(this).data("seat");
+                const price=$(this).data("price");
+                const date=$(this).data("date");
+
+                $("input[name='c_trip']").val(trip);
+                $("input[name='c_seat']").val(seat);
+                $("input[name='c_price']").val(price);
+                $("input[name='c_date']").data("kendoDatePicker").value(date);
+                win.center().open();
+                win.title("Edit Tour");
+            });
+
+            $(document).on("click",".deleteBtn",function(e){
+                e.preventDefault();
+                var id=$(this).data("id");
+                formdata=new FormData();
+                formdata.append("c_id",id);
+
+                $.ajax({
+                    url:"/Admin/Deletetrip",
+                    type:"POST",
+                    data:formdata,
+                    processData:false,
+                    contentType:false,
+                    success:function(response){
+                        if(response.success){
+                            alert("Tour deleted successfully!");
+                            LoadTourData();
+                        }
+                        else{
+                            kendo.alert("Failed to delete tour.");
+                        }
+                    },
+                    error:function(){
+                        kendo.alert("Error occurred while deleting tour.");
+                    }
+                });
+            });
+        });
+    </script>
+}

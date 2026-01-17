@@ -1,0 +1,265 @@
+﻿@{
+    ViewData["Title"] = "Home Page";
+}
+
+<div id="dgrid"></div><br><br>
+<button class="btn btn-primary" id="addBtn">Add Book Doctor</button><br><br>
+<div id="addbook">
+    <form action="" id="Addbook">
+        <p>Username: <span id="c_name">@Context.Session.GetString("c_username")</span></p>
+
+        <label for="c_dname">Doctor Name:</label>
+        <input name="c_dname" id="c_dname" placeholder="Please Enter Doctor Name">
+        <span class="text-danger error" data-valmsg-for="c_dname"></span><br><br>
+
+        <label for="c_days">Available Days:</label>
+        <input name="c_days" id="c_days" placeholder="Please Selected available days">
+        <span class="text-danger error" data-valmsg-for="c_days"></span><br><br>
+
+        <label for="c_ftimeslot">Available From Slot:</label>
+        <input name="c_ftimeslot" id="c_ftimeslot" placeholder="Please Selected Available From Slot">
+        <span class="text-danger error" data-valmsg-for="c_ftimeslot"></span><br><br>
+
+        <label for="c_ttimeslot">Available To Slot:</label>
+        <input name="c_ttimeslot" id="c_ttimeslot" placeholder="Please Selected Available To Slot">
+        <span class="text-danger error" data-valmsg-for="c_ttimeslot"></span><br><br>
+
+
+        <button class="k-button k-primary btn-success w-100">Add Book</button>
+
+    </form>
+</div>
+<div id="bgrid"></div><br><br>
+@section Scripts {
+    <script>
+        function parseTime(str) {
+            if (!str) return null;
+
+            str = str.trim();               
+
+            const period = str.slice(-2);   
+            const time = str.slice(0, -2);  
+
+            const parts = time.split(':');
+            let hh = parseInt(parts[0]);
+            const mm = parseInt(parts[1]);
+
+            
+            if (period === "PM" && hh !== 12) hh += 12;
+            if (period === "AM" && hh === 12) hh = 0;
+
+            return new Date(2000, 0, 1, hh, mm, 0);
+        }
+        function loaddata1() {
+            $("#bgrid").kendoGrid({
+                dataSource: {
+                    transport: {
+                        read: {
+                            url: "/Home/Get",
+                            dataType: "json",
+                        }
+                    },
+                    schema: {
+                        data: "data",
+                        total: function (data) {
+                            return data.length;
+                        }
+                    },
+                    pageSize: 5,
+                },
+                pageable: true,
+                sortable: true,
+                filterable: true,
+                toolbar: ["search"],
+                columns: [
+                    { field: "c_bid", title: "Booking Id" },
+                    { field: "c_name", title: "Username Name" },
+                    { field: "c_dname", title: "Doctor Name" },
+                    { field: "c_days", title: "Appoitment day" },
+                    { field: "c_ftimeslot", title: "Appointment To Time" },
+                    { field: "c_ttimeslot", title: "Appointment From Time" },
+                    {
+                        title:"Actions",
+                        Width:"400px",
+                        template:`<button class="btn btn-primary editBtn" data-id="#=c_bid#" data-name="#=c_name#" data-dname="#=c_dname#" data-days="#=c_days#" data-ftimeslot="#=c_ftimeslot#" data-ttimeslot="#=c_ttimeslot#">Edit</button>
+                            @* <button class="btn btn-secondary deleteBtn" data-id="#=c_bid#">Delete</button> *@
+                        `
+                    }
+                            ]
+            });
+        }
+
+        function loaddata() {
+            $("#dgrid").kendoGrid({
+                dataSource: {
+                    transport: {
+                        read: {
+                            url: "/Admin/Get",
+                            dataType: "json",
+                        }
+                    },
+                    schema: {
+                        data: "data",
+                        total: function (data) {
+                            return data.length;
+                        }
+                    },
+                    pageSize: 5,
+                },
+                pageable: true,
+                sortable: true,
+                filterable: true,
+                toolbar: ["search"],
+                columns: [
+                    { field: "c_did", title: "Doctor Id" },
+                    { field: "c_name", title: "Doctor Name" },
+                    { field: "c_department", title: "Doctor Department Name" },
+                    { field: "c_cfee", title: "Doctor Fees" },
+                    { field: "c_days", title: "Doctor Available Day" },
+                    { field: "c_ftimeslot", title: "Doctor From Time" },
+                    { field: "c_ttimeslot", title: "Doctor To Time" },
+                    @* {
+                        title:"Actions",
+                        Width:"400px",
+                        template:`<button class="btn btn-primary editBtn" data-id="#=c_did#" data-name="#=c_name#" data-department="#=c_department#" data-cfee="#=c_cfee#" data-days="#=c_days#" data-ftimeslot="#=c_ftimeslot#" data-ttimeslot="#=c_ttimeslot#">Edit</button>
+                            <button class="btn btn-primary deleteBtn" data-id="#=c_did#">Delete</button>
+                        `
+                    } *@
+                            ]
+            });
+        }
+        $(document).ready(function () {
+            var editingId=null;
+            loaddata();
+            loaddata1();
+            var win = $("#addbook").kendoWindow({
+                title: "Add Book Appointment",
+                modal: true,
+                visible: false,
+                width: "400px"
+            }).data("kendoWindow");
+            $("#addBtn").click(function () {
+                win.open().center();
+            });
+            $("#c_dname").kendoDropDownList({
+                optionLabel: "Select Doctor",
+                dataSource: {
+                    transport: {
+                        read: {
+                            url: "/Admin/Get",
+                            dataType: "json",
+                        }
+                    },
+                    schema: {
+                        data: "data"
+                    }
+                },
+                dataTextField: "c_name",
+                dataValueField: "c_name",
+                change: function () {
+                    var valuee = this.dataItem();
+                    $("#c_days").data("kendoTextBox").value(valuee.c_days);
+                    var fromTP = $("#c_ftimeslot").data("kendoTimePicker");
+                    var toTP = $("#c_ttimeslot").data("kendoTimePicker");
+
+                    var fromDate = parseTime(valuee.c_ftimeslot);   
+                    var toDate = parseTime(valuee.c_ttimeslot);   
+
+                    fromTP.value(fromDate);
+                    toTP.value(toDate);
+
+                    // constraints
+                    fromTP.min(fromDate);
+                    toTP.max(toDate);
+
+                    // safety: end >= start
+                    if (toDate < fromDate) {
+                        toTP.value(fromDate);
+                    }
+                }
+
+            }).data("kendoDropDownList");
+            $("#c_days").kendoTextBox();
+            $("#c_ftimeslot").kendoTimePicker({
+                interval: 30
+            }).data("kendoTimePicker");
+            $("#c_ttimeslot").kendoTimePicker({
+                interval: 30
+            }).data("kendoTimePicker");
+
+            $("#Addbook").submit(function(e){
+                e.preventDefault();
+                var c_name="@Context.Session.GetString("c_name")";
+                console.log(c_name);
+                var c_dname=$("#c_dname").data("kendoDropDownList").value();
+                var c_days=$("#c_days").val().trim();
+                var c_ftimeslot=$("#c_ftimeslot").val().trim();
+                var c_ttimeslot=$("#c_ttimeslot").val().trim();
+                var isvalid=true;
+                if(c_dname==""){
+                    isvalid=false;
+                    $("[data-valmsg-for='c_dname']").text("Please Select Doctor.");
+                }
+                if(c_days==""){
+                    isvalid=false;
+                    $("[data-valmsg-for='c_days']").text("Please Enter Days.");
+                }
+                if(c_ftimeslot==""){
+                    isvalid=false;
+                    $("[data-valmsg-for='c_ftimeslot']").text("Please Select First From time.");
+                }
+                if(c_ttimeslot==""){
+                    isvalid=false;
+                    $("[data-valmsg-for='c_ttimeslot']").text("Please Select First To time.")
+                }
+                if(!isvalid){
+                    return;
+                }
+                var url=editingId?"/Home/Update":"/Home/Add";
+                var formdata=new FormData(this);
+                if(editingId){
+                    formdata.append("c_bid",editingId);
+                }
+                formdata.append("c_days",c_days);
+                formdata.append("c_ftimeslot",c_ftimeslot);
+                formdata.append("c_ttimeslot",c_ttimeslot);
+                $.ajax({
+                    url:url,
+                    data:formdata,
+                    type:"POST",
+                    processData:false,
+                    contentType:false,
+                    success:function(res){
+                        if(res.success){
+                            kendo.alert(res.message);
+                            win.close();
+                            loaddata1();
+                        }
+                        else{
+                            kendo.alert(res.message);
+                        }
+                    },
+                    error:function(){
+                        kendo.alert("Error In Add Doctor Add Opration.");
+                    }
+                });
+            });
+            $(document).on("click",".editBtn",function(e){
+                e.preventDefault();
+                editingId=$(this).data("id");
+                @* var c_name=$(this).data("name"); *@
+                var c_dname=$(this).data("dname");
+                var c_days=$(this).data("days");
+                var c_ftimeslot=$(this).data("ftimeslot");
+                var c_ttimeslot=$(this).data("ttimeslot");
+                @* $("input[name='c_name']").val(c_name); *@
+                $("input[name='c_dname']").val(c_dname);
+                $("input[name='c_days']").val(c_days);
+                $("input[name='c_ftimeslot']").val(c_ftimeslot);
+                $("input[name='c_ttimeslot']").val(c_ttimeslot);
+                win.title("Edit Book Details");
+                win.center().open();
+            });
+        })
+    </script>
+}

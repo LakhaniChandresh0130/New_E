@@ -1,0 +1,319 @@
+@{
+    ViewData["Title"] = "Admin Page";
+}
+
+<button class="btn btn-primary" id="addBtn">Add Employee</button> <br><br>
+
+
+<div id="lgrid"></div>
+
+<div id="addleave">
+    <form action="" id="Addleave">
+        <label for="c_username">Username:</label>
+        <input name="c_username" id="c_username" placeholder="Please Enter Username">
+        <span class="text-danger error" data-valmsg-for="c_username"></span><br><br>
+
+        <label for="c_email">Email:</label>
+        <input name="c_email" id="c_email" placeholder="Please Enter Email">
+        <span class="text-danger error" data-valmsg-for="c_email"></span><br><br>
+
+        <label for="c_age">Age:</label>
+        <input name="c_age" id="c_age" placeholder="Please Enter Age">
+        <span class="text-danger error" data-valmsg-for="c_age"></span><br><br>
+
+        <label for="c_salary">Salary:</label>
+        <input name="c_salary" id="c_salary" placeholder="Please Enter Salary">
+        <span class="text-danger error" data-valmsg-for="c_salary"></span><br><br>
+
+        <label for="c_ecolst">Extra Cost:</label>
+        <input name="c_ecolst" id="c_ecolst" placeholder="Please Enter Extra work cost(Hours)">
+        <span class="text-danger error" data-valmsg-for="c_ecolst"></span><br><br>
+
+
+        <button class="k-button k-primary btn-success w-100">Add Employe</button>
+    </form>
+</div>
+<div id="getleave">
+    <p>Leaves:<span id="c_leave"></span></p><br><br>
+    <p>Total Cost Leaves:<span id="c_totalcost"></span></p><br><br>
+    <p>Extera Hours:<span id="c_ehours"></span></p><br><br>
+    <p>Total Cost Extera Hours:<span id="c_totalextra"></span></p><br><br>
+    <p>Total Salary:<span id="c_totalsalary"></span></p><br><br>
+</div>
+<div id="addextra">
+    <form action="" id="Addextra">
+        <p>Username: <span id="c_usernameeee"></span></p>
+
+
+        <label for="c_extrah">Email:</label>
+        <input name="c_extrah" id="c_extrah" placeholder="Please Enter Eaxtra work Houres">
+        <span class="text-danger error" data-valmsg-for="c_extrah"></span><br><br>
+
+
+        <button class="k-button k-primary btn-success w-100">Add Extra Work</button>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        function loaddata() {
+            $("#lgrid").kendoGrid({
+                dataSource: {
+                    transport: {
+                        read: {
+                            url: "/Admin/Getusers",
+                            dataType: "json"
+                        }
+                    },
+                    schema: {
+                        data: "data",
+                        total: function (data) { return data.length; }
+                    },
+                    pageSize: 5,
+                },
+                pageable: true,
+                sortable: true,
+                filterable: true,
+                columns: [
+                    { field: "c_userid", title: "User ID" },
+                    { field: "c_username", title: "Username" },
+                    { field: "c_email", title: "Email" },
+                    { field: "c_age", title: "Age" },
+                    { field: "c_salary", title: "Salary" },
+                    { field: "c_ecolst", title: "Extra Houres cost" },
+                    {
+                        title: "Actions",
+                        width: "400px",
+                        template: `<button class="btn btn-primary editBtn" data-id="#= c_userid #" data-username="#= c_username #" data-email="#= c_email #" data-age="#= c_age #" data-salary="#= c_salary #" data-ecolst="#= c_ecolst #">Edit</button>
+                            <button class="btn btn-secondary deleteBtn" data-id="#= c_userid #">Delete</button>
+                            <button class="btn btn-success getBtn"  data-username="#= c_username #">Get Salary</button>
+                            <button class="btn btn-success addeBtn"  data-username="#= c_username #">Add Extra</button>`
+                    }
+                ]
+            });
+        }
+        function counttotalday(start, end) {
+            if (!start || !end) {
+                return 0;
+            }
+            var count = 0;
+            var startdate = new Date(start);
+            while (startdate <= end) {
+                var day = startdate.getDay();
+                if (day !== 0 && day !== 6) {
+                    count++;
+                }
+                startdate.setDate(startdate.getDate() + 1);
+            }
+            return count;
+
+        }
+
+        $(document).ready(function () {
+            loaddata();
+            var totalday = null;
+            var editingId = null;
+            var win = $("#addleave").kendoWindow({
+                title: "Add Employe",
+                modal: true,
+                visible: false,
+                width: "400px"
+            }).data("kendoWindow");
+
+            var win1 = $("#getleave").kendoWindow({
+                title: "Get Selert Statistics",
+                modal: true,
+                visible: false,
+                width: "400px"
+            }).data("kendoWindow");
+
+            var win2 = $("#addextra").kendoWindow({
+                title: "Add Extra Work",
+                modal: true,
+                visible: false,
+                width: "400px"
+            }).data("kendoWindow");
+            $("#c_extrah").kendoNumericTextBox();
+            $(document).on("click", ".addeBtn", function (e) {
+                var usernamee = $(this).data("username");
+                console.log(usernamee);
+                $("#c_usernameeee").text(usernamee);
+                win2.center().open();
+            });
+            $("#Addextra").click(function(e) {
+                e.preventDefault();
+                
+                var c_extrah = $("#c_extrah").val().trim();
+                var username=$("#c_usernameeee").text();
+                var isvalid = true;
+                if (c_extrah == "") {
+                    isvalid = false;
+                    $("[data-valmsg-for='c_extrah']").text("Please Enter Extra Hours.");
+                }
+                
+                if (!isvalid) {
+                    return;
+                }
+                var fordate = new FormData(this);
+                fordate.append("c_username", username);
+                $.ajax({
+                    url: "/Admin/Add",
+                    data: fordate,
+                    type: "POST",
+                    processData: false,
+                    contentType: false,
+                    success: function (res) {
+                        if (res.success) {
+                            kendo.alert("Add Opration Done.");
+                            win2.close();
+                        }
+                        else {
+                            kendo.alert("Add Opration Failed.");
+                        }
+                    },
+                    error: function () {
+                        kendo.alert("Error In Add Opration Logic.");
+                    }
+                });
+            });
+
+            $(document).on("click", ".getBtn", function () {
+                win1.center().open();
+                var username = $(this).data("username");
+                $.ajax({
+                    url: "/Admin/Getstatistic",
+                    data: { c_username: username },
+                    type: "GET",
+                    success: function (res) {
+                        if (res.success) {
+                            $("#c_leave").text(res.data.c_totalday);
+                            $("#c_totalcost").text(res.data.c_totalday * 8 * res.data.c_hsalary);
+                            $("#c_ehours").text(res.data.c_extrah);
+                            $("#c_totalextra").text(res.data.c_extrah*res.data.c_ecolst);
+                                console.log((res.data.c_salary) - (res.data.c_totalday * 8 * res.data.c_hsalary));
+                            $("#c_totalsalary").text((res.data.c_salary) - (res.data.c_totalday * 8 * res.data.c_hsalary)+(res.data.c_extrah*res.data.c_ecolst));
+                        }
+                        else {
+                            kendo.alert("Data dont show some error.")
+                        }
+                    },
+                    error: function () {
+                        kendo.alert("Error in statistics solve please.")
+                    }
+                });
+            });
+            $("#c_username").kendoTextBox();
+            $("#c_email").kendoTextBox();
+            $("#c_age").kendoNumericTextBox();
+            $("#c_salary").kendoNumericTextBox();
+            $("#c_ecolst").kendoNumericTextBox();
+
+            $("#Addleave").submit(function (e) {
+                e.preventDefault();
+                var c_username = $("#c_username").val().trim();
+                var c_email = $("#c_email").val().trim();
+                var c_age = $("#c_age").val().trim();
+                var c_salary = $("#c_salary").val().trim();
+                var c_ecolst = $("#c_ecolst").val().trim();
+
+                var isvalid = true;
+                if (c_username == "") {
+                    isvalid = false;
+                    $("[data-valmsg-for='c_username']").text("Please Enter Username");
+                }
+                if (c_email == "") {
+                    isvalid = false;
+                    $("[data-valmsg-for='c_email']").text("Please Enter Email.");
+                }
+                if (c_age == "") {
+                    isvalid = false;
+                    $("[data-valmsg-for='c_age']").text("Please Enter Age.");
+                }
+                if (c_salary == "") {
+                    isvalid = false;
+                    $("[data-valmsg-for='c_salary']").text("Please Enter Salary.");
+                }
+                if (c_ecolst == "") {
+                    isvalid = false;
+                    $("[data-valmsg-for='c_ecolst']").text("Please Enter Extra Work Cost.");
+                }
+                if (!isvalid) {
+                    return;
+                }
+                var fordate = new FormData(this);
+                var url = editingId ? "/Admin/Updateemploye" : "/Admin/Addemploye";
+                if (editingId) {
+                    fordate.append("c_userid", editingId);
+                }
+                $.ajax({
+                    url: url,
+                    data: fordate,
+                    type: "POST",
+                    processData: false,
+                    contentType: false,
+                    success: function (res) {
+                        if (res.success) {
+                            kendo.alert("Add Leave Done.");
+                            win.close();
+                            loaddata();
+                        }
+                        else {
+                            kendo.alert(res.message);
+                        }
+                    },
+                    error: function () {
+                        kendo.alert("Error in Add Leave.");
+                    }
+                });
+
+            });
+            $("#addBtn").click(function () {
+                win.center().open();
+            });
+            $(document).on("click", ".editBtn", function (e) {
+                e.preventDefault();
+                editingId = $(this).data("id");
+                const c_username = $(this).data("username");
+                const c_email = $(this).data("email");
+                const c_age = $(this).data("age");
+                const c_salary = $(this).data("salary");
+                const c_ecolst = $(this).data("ecolst");
+
+                $("input[name='c_username']").val(c_username);
+                $("input[name='c_email']").val(c_email);
+                $("input[name='c_age']").val(c_age);
+                $("input[name='c_salary']").val(c_salary);
+                $("input[name='c_ecolst']").val(c_ecolst);
+
+                win.center().open();
+                win.title("Edit Employe Detailes");
+
+            });
+            $(document).on("click", ".deleteBtn", function (e) {
+                e.preventDefault();
+                var id = $(this).data("id");
+                var formdate = new FormData();
+                formdate.append("c_userid", id);
+                $.ajax({
+                    url: "/Admin/Delete",
+                    data: formdate,
+                    type: "POST",
+                    contentType: false,
+                    processData: false,
+                    success: function (res) {
+                        if (res.success) {
+                            kendo.alert("Delate Employee Successfully");
+                            loaddata();
+                        }
+                        else {
+                            kendo.alert(res.message);
+                        }
+                    },
+                    error: function () {
+                        kendo.alert("Error In Delete Employe Logic.");
+                    }
+                });
+            });
+        });
+    </script>
+}

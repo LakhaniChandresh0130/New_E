@@ -1,0 +1,221 @@
+﻿@{
+    ViewData["Title"] = "Admin Page";
+}
+
+<h3>Admin Add Item</h3>
+<button class="btn btn-primary" id="addBtn">Add Item</button><br><br>
+<div id="additem">
+    <form action="" id="additemperchse">
+        <label for="c_name">Productname:</label>
+        <input name="c_name" id="c_name" placeholder="Enter Productname" />
+        <span class="text-danger error" data-valmsg-for="c_name"></span><br><br>
+
+        <label for="c_category">Category:</label>
+        <input name="c_category" id="c_category" placeholder="Enter Category" />
+        <span class="text-danger error" data-valmsg-for="c_category"></span><br><br>
+
+        <label for="c_imagefile">Image:</label>
+        <input name="c_imagefile" id="c_imagefile" type="file" />
+        <span class="text-danger error" data-valmsg-for="c_imagefile"></span><br><br>
+
+        <label for="c_cost">Cost:</label>
+        <input name="c_cost" id="c_cost" placeholder="Entern cost" />
+        <span class="text-danger error" data-valmsg-for="c_cost"></span><br><br>
+
+        <label for="c_stock">Initial Stock:</label>
+        <input name="c_stock" id="c_stock" placeholder="Enter Initial Stock" />
+        <span class="text-danger error" data-valmsg-for="c_stock"></span><br><br>
+
+        <label for="c_astock">Available stock:</label>
+        <input name="c_astock" id="c_astock" placeholder="Enter Available Stock" />
+        <span class="text-danger error" data-valmsg-for="c_astock"></span><br><br>
+
+
+        <button class="btn btn-success" type="submit">Add item</button>
+    </form>
+</div>
+<div id="igrid"></div>
+
+@section Scripts {
+    <script>
+        function loaddata() {
+            $("#igrid").kendoGrid({
+                dataSource: {
+                    transport: {
+                        read: {
+                            url: "/Admin/Getitem",
+                            dataType: "json"
+                        }
+                    },
+                    schema: {
+                        data: "data",
+                        total: "total"
+                    },
+                    pageSize: 5
+                },
+                pageable: true,
+                sortable: true,
+                filterable: true,
+                columns: [
+                    { field: "c_itemid", title: "Item Id" },
+                    { field: "c_name", title: "Item Name" },
+                    { field: "c_category", title: "Item Category" },
+                    {
+                        field: "c_image",
+                        title: "Item Image",
+                        template: "<img src='/ItemImages/#= c_image #' style='width:100px;height:100px;' />"
+                    },
+                    { field: "c_cost", title: "Item Cost" },
+                    { field: "c_stock", title: "Item Initial Stock" },
+                    { field: "c_astock", title: "Item Available Stock" },
+                    {
+                        title: "Actions",
+                        width: "300px",
+                        template: `<button class='btn btn-success editBtn'
+                        data-id='#= c_itemid #'
+                        data-name='#= c_name #'
+                        data-category='#= c_category #'
+                        data-imagefile='#= c_imagefile #'
+                        data-cost='#= c_cost #'
+                        data-stock='#= c_stock #'
+                        data-astock='#= c_astock #'>Edit</button>
+                        <button class='btn btn-primary deleteBtn'
+                        data-id='#= c_itemid #'>Delete</button>`
+                    }
+                ]
+            });
+        }
+        $(document).ready(function () {
+            loaddata();
+            var editingid = null;
+            var win = $("#additem").kendoWindow({
+                title: "Add Item",
+                modal: true,
+                visible: false,
+                width: "400px"
+            }).data("kendoWindow");
+            $("#addBtn").click(function () {
+                win.center().open();
+            });
+            $("#c_name").kendoTextBox();
+            $("#c_category").kendoTextBox();
+            $("#c_cost").kendoNumericTextBox();
+            $("#c_stock").kendoNumericTextBox();
+            $("#c_astock").kendoNumericTextBox();
+            $("#c_imagefile").kendoUpload({
+                multiple: false,
+            });
+            $("#additemperchse").submit(function (e) {
+                e.preventDefault();
+                var c_name = $("#c_name").val().trim();
+                var c_category = $("#c_category").val().trim();
+                var upload = $("#c_imagefile").data("kendoUpload");
+                var c_imagefile = upload ? upload.getFiles()[0] : null;
+
+                var c_cost = $("#c_cost").val().trim();
+                var c_stock = $("#c_stock").val().trim();
+                var c_astock = $("#c_astock").val().trim();
+                var isvalid = true;
+
+                if (c_name == "") {
+                    isvalid = false;
+                    $("[data-valmsg-for='c_name']").text("Please Enter product name.")
+                }
+                if (c_category == "") {
+                    isvalid = false;
+                    $("[data-valmsg-for='c_category']").text("Please Enter product category.")
+                }
+                if (!c_imagefile && !editingid) {
+                    isvalid = false;
+                    $("[data-valmsg-for='c_imagefile']").text("Please Enter product imagefile.")
+                }
+                if (c_cost == "") {
+                    isvalid = false;
+                    $("[data-valmsg-for='c_cost']").text("Please Enter product cost.")
+                }
+                if (c_stock == "") {
+                    isvalid = false;
+                    $("[data-valmsg-for='c_stock']").text("Please Enter product initial stock.")
+                }
+                if (c_astock == "") {
+                    isvalid = false;
+                    $("[data-valmsg-for='c_astock']").text("Please Enter product avalilable stock.")
+                }
+                if (!isvalid) {
+                    return;
+                }
+                var formdata = new FormData(this);
+                var url = editingid ? "/Admin/Updateitem" : "/Admin/Additem";
+                if (editingid) {
+                    formdata.append("c_itemid", editingid);
+                }
+                formdata.append("c_imagefile", c_imagefile);
+                $.ajax({
+                    url: url,
+                    data: formdata,
+                    type: "POST",
+                    processData: false,
+                    contentType: false,
+                    success: function (res) {
+                        if (res.success) {
+                            kendo.alert("Item add Done.");
+                            win.close();
+                            loaddata();
+                        }
+                        else {
+                            kendo.alert("Item Add Failed.");
+                        }
+                    },
+                    error: function () {
+                        kendo.alert("Error in Add item.");
+                    }
+                });
+
+            });
+            $(document).on("click", ".editBtn", function (e) {
+                editingid = $(this).data("id");
+                const c_name = $(this).data("name");
+                const c_category = $(this).data("category");
+                const c_imagefile = $(this).data("image");
+                const c_cost = $(this).data("cost");
+                const c_stock = $(this).data("stock");
+                const c_astock = $(this).data("astock");
+
+                $("input[name='c_name']").val(c_name);
+                $("input[name='c_category']").val(c_category);
+                $("input[name='c_imagefile']").val(c_imagefile);
+                $("input[name='c_cost']").val(c_cost);
+                $("input[name='c_stock']").val(c_stock);
+                $("input[name='c_astock']").val(c_astock);
+                win.center().open();
+                win.title("Edit Items");
+            });
+
+            $(document).on("click", ".deleteBtn", function (e) {
+                e.preventDefault();
+                var id = $(this).data("id");
+                var formdata = new FormData();
+                formdata.append("c_itemid", id);
+                $.ajax({
+                    url: "/Admin/Deleteitem",
+                    type: "POST",
+                    data: formdata,
+                    contentType: false,
+                    processData: false,
+                    success: function (res) {
+                        if (res.success) {
+                            kendo.alert("delete opration successfully done.");
+                            loaddata();
+                        }
+                        else {
+                            kendo.alert("Delete opration Failed.");
+                        }
+                    },
+                    error: function () {
+                        kendo.alert("Delete Error come in item.");
+                    }
+                });
+            });
+        });
+    </script>
+}

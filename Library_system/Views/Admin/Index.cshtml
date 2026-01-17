@@ -1,0 +1,227 @@
+@{
+    ViewData["Title"]="Admin Index";
+}
+<button class="btn btn-success" id="addBtn">Add Doctor</button><br><br>
+<div id="adddoctor">
+    <form action="" id="Adddoctor">
+        <label for="c_name">Doctor Name:</label>
+        <input name="c_name" id="c_name" >
+        <span class="text-danger error" data-valmsg-for="c_name"></span><br><br>
+
+        <label for="c_department">Doctor Depatment:</label>
+        <input name="c_department" id="c_department" >
+        <span class="text-danger error" data-valmsg-for="c_department"></span><br><br>
+
+        <label for="c_cfee">Doctor Fee:</label>
+        <input name="c_cfee" id="c_cfee" >
+        <span class="text-danger error" data-valmsg-for="c_cfee"></span><br><br>
+
+        <label for="c_days">Available Days:</label>
+        <input name="c_days" id="c_days" >
+        <span class="text-danger error" data-valmsg-for="c_days"></span><br><br>
+
+        <label for="c_ftimeslot">From Time:</label>
+        <input name="c_ftimeslot" id="c_ftimeslot" >
+        <span class="text-danger error" data-valmsg-for="c_ftimeslot"></span><br><br>
+
+        <label for="c_ttimeslot">To Time:</label>
+        <input name="c_ttimeslot" id="c_ttimeslot" >
+        <span class="text-danger error" data-valmsg-for="c_ttimeslot"></span><br><br>
+
+        <button class="btn btn-success" type="submit">Add Doctor</button>
+    </form>
+</div>
+<div id="dgrid"></div>
+@section Scripts{
+    <script>
+        function loaddata(){
+            $("#dgrid").kendoGrid({
+                dataSource:{
+                    transport:{
+                        read:{
+                            url:"/Admin/Get",
+                            dataType:"json",
+                        }
+                    },
+                    schema:{
+                        data:"data",
+                        total:function(data){
+                            return data.length;
+                        }
+                    },
+                    pageSize:5,
+                },
+                pageable:true,
+                sortable:true,
+                filterable:true,
+                toolbar:["search"],
+                columns:[
+                    {field:"c_did",title:"Doctor Id"},
+                    {field:"c_name",title:"Doctor Name"},
+                    {field:"c_department",title:"Doctor Department Name"},
+                    {field:"c_cfee",title:"Doctor Fees"},
+                    {field:"c_days",title:"Doctor Available Day"},
+                    {field:"c_ftimeslot",title:"Doctor From Time"},
+                    {field:"c_ttimeslot",title:"Doctor To Time"},
+                    {
+                        title:"Actions",
+                        Width:"400px",
+                        template:`<button class="btn btn-primary editBtn" data-id="#=c_did#" data-name="#=c_name#" data-department="#=c_department#" data-cfee="#=c_cfee#" data-days="#=c_days#" data-ftimeslot="#=c_ftimeslot#" data-ttimeslot="#=c_ttimeslot#">Edit</button>
+                            <button class="btn btn-primary deleteBtn" data-id="#=c_did#">Delete</button>
+                        `
+                    }
+                ]
+            });
+        }
+        $(document).ready(function(){
+            loaddata();
+            var editingId=null;
+            var win=$("#adddoctor").kendoWindow({
+                title:"Add Doctor",
+                modal:true,
+                visible:false,
+                width:"400px"
+            }).data("kendoWindow");
+            $("#addBtn").click(function(){
+                win.center().open();
+            });
+            $("#c_name").kendoTextBox();
+            $("#c_department").kendoTextBox();
+            $("#c_cfee").kendoNumericTextBox();
+            var day=[
+                {text:"Sunday",value:"Sunday"},
+                {text:"Monday",value:"Monday"},
+                {text:"Tuesday",value:"Tuesday"},
+                {text:"Wednesday",value:"Wednesday"},
+                {text:"Thursday",value:"Thursday"},
+                {text:"Friday",value:"Friday"},
+                {text:"Saturday",value:"Saturday"},
+            ]
+            $("#c_days").kendoMultiSelect({
+                placeholder:"Select Day",
+                dataTextField:"text",
+                dataValueField:"value",
+                dataSource:day
+            }).data("kendoMultiselect");
+            $("#c_ftimeslot").kendoTimePicker({
+                interval:30
+            });
+            $("#c_ttimeslot").kendoTimePicker({
+                interval:30
+            });
+            $("#Adddoctor").submit(function(e){
+                e.preventDefault();
+                var c_name=$("#c_name").val().trim();
+                var c_department=$("#c_department").val().trim();
+                var c_cfee=$("#c_cfee").val().trim();
+                var c_days=$("#c_days").data("kendoMultiSelect").value();
+                var c_ftimeslot=$("#c_ftimeslot").val().trim();
+                var c_ttimeslot=$("#c_ttimeslot").val().trim();
+                var isvalid=true;
+                
+                if(c_name==""){
+                    isvalid=false;
+                    $("[data-valmsg-for='c_name']").text("Please Enter Doctor name.");
+                }
+                if(c_department==""){
+                    isvalid=false;
+                    $("[data-valmsg-for='c_department']").text("Please Enter Doctor Department.");
+                }
+                if(c_cfee==""){
+                    isvalid=false;
+                    $("[data-valmsg-for='c_cfee']").text("Please Enter Consultant fees.");
+                }
+                if(c_days==""){
+                    isvalid=false;
+                    $("[data-valmsg-for='c_days']").text("Please Select Available Day.");
+                }
+                if(c_ftimeslot==""){
+                    isvalid=false;
+                    $("[data-valmsg-for='c_ftimeslot']").text("Please Enter From Time.");
+                }
+                if(c_ttimeslot==""){
+                    isvalid=false;
+                    $("[data-valmsg-for='c_ttimeslot']").text("Please Enter To Time.");
+                }
+                if(!isvalid){
+                    return ;
+                }
+                var url=editingId?"/Admin/Update":"/Admin/Add";
+                var formdata=new FormData(this);
+                if(editingId){
+                    formdata.append("c_did",editingId);
+                }
+                var d=c_days.join(",");
+                console.log(d);
+                formdata.delete("c_days");
+                formdata.append("c_days",d);
+                formdata.append("c_ftimeslot",c_ftimeslot);
+                formdata.append("c_ttimeslot",c_ttimeslot);
+                $.ajax({
+                    url:url,
+                    data:formdata,
+                    type:"POST",
+                    processData:false,
+                    contentType:false,
+                    success:function(res){
+                        if(res.success){
+                            kendo.alert(res.message);
+                            win.close();
+                            loaddata();
+                        }
+                        else{
+                            kendo.alert(res.message);
+                        }
+                    },
+                    error:function(){
+                        kendo.alert("Error In Add Doctor Add Opration.");
+                    }
+                });
+            });
+            $(document).on("click",".editBtn",function(e){
+                e.preventDefault();
+                editingId=$(this).data("id");
+                var c_name=$(this).data("name");
+                var c_department=$(this).data("department");
+                var c_cfee=$(this).data("cfee");
+                var c_days=$(this).data("days");
+                var c_ftimeslot=$(this).data("ftimeslot");
+                var c_ttimeslot=$(this).data("ttimeslot");
+                $("input[name='c_name']").val(c_name);
+                $("input[name='c_department']").val(c_department);
+                $("input[name='c_cfee']").val(c_cfee);
+                $("input[name='c_days']").data("kendoMultiSelect").value(c_days);
+                $("input[name='c_ftimeslot']").val(c_ftimeslot);
+                $("input[name='c_ttimeslot']").val(c_ttimeslot);
+                win.title("Edit Doctor Details");
+                win.center().open();
+            });
+            $(document).on("click",".deleteBtn",function(e){
+                e.preventDefault();
+                const c_did=$(this).data("id");
+                var formdata=new FormData();
+                formdata.append("c_did",c_did);
+                $.ajax({
+                    url:"/Admin/Delete",
+                    data:formdata,
+                    type:"POST",
+                    processData:false,
+                    contentType:false,
+                    success:function(res){
+                        if(res.success){
+                            kendo.alert(res.message);
+                            win.close();
+                            loaddata();
+                        }
+                        else{
+                            kendo.alert(res.message);
+                        }
+                    },
+                    error:function(){
+                        kendo.alert("Error In Delete Doctor Add Opration.");
+                    }
+                });
+            });
+        });
+    </script>
+}

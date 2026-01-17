@@ -1,0 +1,255 @@
+﻿@{
+    ViewData["Title"] = "Home Page";
+}
+
+
+<button class="btn btn-success" id="addBtn">Add Expense</button>
+<button class="btn btn-success" id="getBtn">Get Tex</button><br><br>
+<div id="addexpense">
+    <form action="" id="Addexpanse">
+        <p>Username: <span id="c_user">@Context.Session.GetString("c_username")</span></p>
+         <span class="text-danger error" data-valmsg-for="c_username"></span><br><br>
+
+        <label for="c_tranname">Transection Name:</label>
+        <input name="c_tranname" id="c_tranname" placeholder="Please Enter Transection Name">
+        <span class="text-danger error" data-valmsg-for="c_tranname"></span><br><br>
+
+        <label for="c_type">Income type:</label>
+        <input name="c_type" id="c_type" placeholder="Please Enter income type">
+        <span class="text-danger error" data-valmsg-for="c_type"></span><br><br>
+
+        <label for="c_taxable">Taxable:</label>
+        <input name="c_taxable" id="c_taxable" placeholder="Please Enter texable or not">
+        <span class="text-danger error" data-valmsg-for="c_taxable"></span><br><br>
+
+        <label for="c_amount">Amount:</label>
+        <input name="c_amount" id="c_amount" placeholder="Please Enter Amount">
+        <span class="text-danger error" data-valmsg-for="c_amount"></span><br><br>
+        
+        <button class="k-button k-primary btn-success w-100">Add Expanse</button>
+    </form>
+</div>
+<div id="getexpense">
+    <p><b>Username:</b> <span id="c_usernameee"></span></p><br><br>
+    <p><b>total Tex:</b> <span id="c_amountee"></span></p><br><br>
+</div>
+<div id="egrid"></div>
+@section Scripts{
+    <script>
+        function loaddata(){
+            $("#egrid").kendoGrid({
+                dataSource:{
+                    transport:{
+                        read:{
+                            url:"/Home/Get",
+                            dataType:"json"
+                        }
+                    },
+                    schema:{
+                        data:"data",
+                        total:function(data){
+                            return data.length;
+                        }
+                    },
+                    pageSize:5,
+                },
+                pageable:true,
+                sortable:true,
+                filterable:true,
+                toolbar:["search"],
+                columns:[
+                    {field:"c_tid",title:"Expense ID"},
+                    {field:"c_username",title:"Username"},
+                    {field:"c_tranname",title:"Transection Detaile"},
+                    {field:"c_type",title:"Expense Type"},
+                    {field:"c_taxable",title:"Expense Tex type"},
+                    {field:"c_amount",title:"Expense Amount"},
+                    {
+                        title:"Actions",
+                        width:"300px",
+                        template:`
+                            <button class="btn btn-success editBtn" data-id="#=c_tid#" data-username="#=c_username#" data-tranname="#=c_tranname#" data-taxable="#=c_taxable#" data-amount="#=c_amount#">Edit Expanse</button>
+                            <button class="btn btn-success deleteBtn" data-id="#=c_tid#" >Delete Expanse</button>
+                        `
+                    }
+                ]
+
+            });
+        }
+        $(document).ready(function(){
+            loaddata();
+            var editingId=null;
+            var win=$("#addexpense").kendoWindow({
+                title:"Add Expense",
+                modal:true,
+                visible:false,
+                width:"400px"
+            }).data("kendoWindow");
+            $("#addBtn").click(function(){
+                win.center().open();
+            });
+
+            var win1=$("#getexpense").kendoWindow({
+                title:"Get Tex",
+                modal:true,
+                visible:false,
+                width:"400px"
+            }).data("kendoWindow");
+            $("#getBtn").click(function(){
+                win1.center().open();
+                var c_user = "@Context.Session.GetString("c_username")";
+                var formdate=new FormData();
+                formdate.append("c_username",c_user);
+                $.ajax({
+                    url:"/Home/forusertex",
+                    data:formdate,
+                    type:"POST",
+                    processData:false,
+                    contentType:false,
+                    success:function(res){
+                        if(res.success){
+                            console.log(res.data.c_username);
+                            console.log(res.data.c_amount);
+                            $("#c_usernameee").text(res.data.c_username);
+                            $("#c_amountee").text(res.data.c_amount);
+                        }
+                        else{
+                            kendo.alert(res.message);
+                        }
+                    },
+                    error:function(){
+                        kendo.alert("Error In Tex Geting");
+                    }
+                });
+            });
+
+            $("#c_username").kendoTextBox();
+            $("#c_tranname").kendoTextBox();
+            $("#c_amount").kendoNumericTextBox();
+            var type=[
+                {Id:1,type:"Income"},
+                {Id:2,type:"Expense"}
+            ];
+            $("#c_type").kendoDropDownList({
+                optionLabel:"Select Expense Type",
+                dataTextField:"type",
+                dataValueField:"type",
+                dataSource:type,
+                change:function(){
+                    var val=this.dataItem().Id;
+                    var filtertex=tex.filter(t=>t.textid == val);
+                    texable.dataSource.data(filtertex);
+                    texable.value("");
+                }
+            }).data("kendoDropDownList");
+            var tex=[
+                {textid:1,type:"Texable",value:"Yes"},
+                {textid:2,type:"Non Texable",value:"False"},
+                {textid:2,type:"Texable",value:"Yes"}
+            ];
+            var texable=$("#c_taxable").kendoDropDownList({
+                optionLabel:"Select tex Type",
+                dataTextField:"type",
+                dataValueField:"value",
+                dataSource:[],
+            }).data("kendoDropDownList");
+            $("#Addexpanse").submit(function (e){
+                var c_username=$("#c_user").text();
+                var c_tranname=$("#c_tranname").val().trim();
+                var c_type=$("#c_type").val().trim();
+                var c_taxable=$("#c_taxable").val().trim();
+                var c_amount=$("#c_amount").val().trim();
+                var isvalid=true;
+                if(c_username==""){
+                    isvalid=false,
+                    $("[data-valmsg-for='c_username']").text("Please Enter Username.");
+                }
+                if(c_tranname==""){
+                    isvalid=false,
+                    $("[data-valmsg-for='c_tranname']").text("Please Enter Transection Detailed.");
+                }
+                if(c_type==""){
+                    isvalid=false,
+                    $("[data-valmsg-for='c_type']").text("Please Enter Expanse Type.");
+                }
+                if(c_taxable==""){
+                    isvalid=false,
+                    $("[data-valmsg-for='c_taxable']").text("Please Select Type.");
+                }
+                if(c_amount==""){
+                    isvalid=false,
+                    $("[data-valmsg-for='c_amount']").text("Please Enter Amount.");
+                }
+                if(!isvalid){
+                    return ;
+                }
+                var url=editingId ? "/Home/Update" : "/Home/Add";
+                var formdate=new FormData(this);
+                if(editingId){
+                    formdate.append("c_tid",editingId);
+                }
+                formdate.append("c_type",c_type);
+                formdate.append("c_taxable",c_taxable);
+                $.ajax({
+                    url:url,
+                    type:"POST",
+                    data:formdate,
+                    processData:false,
+                    contentType:false,
+                    success:function(res){
+                        if(res.success){
+                            kendo.alert(res.message);
+                            win.close();
+                            loaddata();
+                        }
+                        else{
+                            kendo.alert(res.message);
+                        }
+                    },
+                    error:function(){
+                        kendo.alert("Error In Add Expanse.");
+                    }
+                });
+            });
+            $(document).on("click",".editBtn",function(e){
+                e.preventDefault();
+                editingId=$(this).data("id");
+                var c_tranname=$(this).data("tranname");
+                var c_type=$(this).data("type");
+                var c_taxable=$(this).data("taxable");
+                var c_amount=$(this).data("amount");
+                $("input[name='c_tranname']").val(c_tranname);
+                $("input[name='c_type']").data("kendoDropDownList").value(c_type);
+                $("input[name='c_taxable']").data("kendoDropDownList").value(c_taxable);
+                $("input[name='c_amount']").val(c_amount);
+                win.title("Edit Expanse");
+                win.center().open();
+            });
+            $(document).on("click",".deleteBtn",function(e){
+                e.preventDefault();
+                var id=$(this).data("id");
+                var formdate=new FormData();
+                formdate.append("c_tid",id);
+                $.ajax({
+                    url:"/Home/Delete",
+                    data:formdate,
+                    type:"POST",
+                    processData:false,
+                    contentType:false,
+                    success:function(res){
+                        if(res.success){
+                            kendo.alert(res.message);
+                            loaddata();
+                        }
+                        else{
+                            kendo.alert(res.message);
+                        }
+                    },
+                    error:function(){
+                        kendo.alert("Error In Delete Logic.");
+                    }
+                });
+            });
+        });
+    </script>
+}
